@@ -59,6 +59,15 @@ Database `streetfare`, data from January 1, 2023 to September 30, 2026.
 
 ## Screens and interactions
 
+| Screen | Framed questions | Shows | Filters |
+|---|---|---|---|
+| 1. Ridership trend | 1, 2 | Size of the decline by year, and whether it is speeding up | None |
+| 2. Neighborhoods | 3, 4, 5 | Where trips were lost, where revenue held up, which neighborhoods are not worth the effort | Borough (dropdown, default "All boroughs") |
+| 3. Hours and days | 6, 7, 8 | Busiest hours and weekdays, which hours are not worth the effort | None |
+| 4. Congestion fee | 9, 10 | Lower Manhattan against elsewhere, and the share of business at stake | None |
+
+The borough filter limits the three neighborhood lists to the chosen borough (up to 10 rows for questions 3 and 4). The 1,000-trip minimum and the company-wide revenue per mile do not change with the filter.
+
 ## Acceptance criteria
 
 ## Out of scope
