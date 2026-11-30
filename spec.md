@@ -15,10 +15,10 @@
 2. Is the decline speeding up: for each month since January 2024, what was the percentage change in trips from the same month a year earlier, and is the average for the latest three months worse than for the three months before them?
 3. Which 10 pickup neighborhoods lost the most trips, January–September 2026 against January–September 2023, and how much revenue did each lose?
 4. Among pickup neighborhoods with at least 1,000 trips in January–September 2023, which 10 held up best in revenue (percentage change, January–September 2026 against 2023)?
-5. Among those same neighborhoods, which are not worth the effort: revenue per mile 10% or more below the company-wide average in January–September 2026?
+5. Among those same neighborhoods, which are not worth the effort: revenue per mile 15% or more below the company-wide average in January–September 2026?
 6. Which pickup hours are busiest: average trips per day for each hour of the day, January–September 2026?
 7. Which days of the week are busiest: average trips per day for each weekday, January–September 2026?
-8. Which hours are not worth the effort: revenue per mile 10% or more below the company-wide average in January–September 2026?
+8. Which hours are not worth the effort: revenue per mile 15% or more below the company-wide average in January–September 2026?
 9. Did trips ending in lower Manhattan fall faster than trips ending elsewhere: percentage change for each group, January–September, for 2024, 2025 and 2026 against the year before? (Lower Manhattan: the 38 taxi zones where most trips have been charged the congestion fee, roughly south of 60th Street, counted by where the trip ends.)
 10. How much of our business is at stake: what share of trips and of revenue ended in lower Manhattan in January–September of 2024 and 2026?
 
@@ -42,7 +42,7 @@ Terms used in the table:
 | Trips and revenue lost (Q3) | 2026 minus 2023, for trips and for revenue; top 10 by most trips lost | One row per pickup neighborhood | Named neighborhood; Jan–Sep; trips use counted trip, revenue uses all records | trip.pickup_zone_id, pickup_at, total_amount, fare_amount, extra; zone.zone_id, zone_name, borough |
 | Revenue change (Q4) | (2026 revenue ÷ 2023 revenue − 1) × 100; top 10, highest first | One row per pickup neighborhood | Qualifying neighborhood; Jan–Sep | trip.pickup_zone_id, pickup_at, fare_amount, extra; zone.zone_id, zone_name, borough |
 | Revenue per mile (Q5, Q8) | sum of revenue ÷ sum of distance_miles | One row per pickup neighborhood or pickup hour | Distance record; Jan–Sep 2026; Q5 qualifying neighborhoods | trip.pickup_zone_id, pickup_at, distance_miles, fare_amount, extra, total_amount |
-| Not worth the effort (Q5, Q8) | Flag when revenue per mile ≤ 90% of company revenue per mile | One row per qualifying neighborhood or hour | Company figure: all distance records, Jan–Sep 2026, every neighborhood | Same as revenue per mile |
+| Not worth the effort (Q5, Q8) | Flag when revenue per mile ≤ 85% of company revenue per mile | One row per qualifying neighborhood or hour | Company figure: all distance records, Jan–Sep 2026, every neighborhood | Same as revenue per mile |
 | Average trips per day by hour (Q6) | trips in the hour ÷ 273 calendar days | One row per pickup hour (0–23) | Counted trip; Jan–Sep 2026 | trip.pickup_at, total_amount |
 | Average trips per day by weekday (Q7) | trips on the weekday ÷ number of those weekdays in the period | One row per weekday | Counted trip; Jan–Sep 2026 | trip.pickup_at, total_amount |
 | Lower Manhattan share of trips (Q10) | lower Manhattan trips ÷ all trips × 100 | One row per year (2024, 2026) | Counted trip; Jan–Sep | trip.dropoff_zone_id, pickup_at, total_amount |
