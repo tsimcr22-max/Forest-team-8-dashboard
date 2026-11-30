@@ -18,7 +18,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 |---|---|---|---|---|
 | 1. Ridership trend | Q1 Trips Jan–Sep by year, 2023–2026, and % change | Line, one point per year (`charts.trend_line`) | Change over time; the fall reads at a glance | 2026 trips (vs 2025) · 2026 vs 2023 · Latest 3 months' average change (vs 3 before, "speeding up" or not) · September 2026 change |
 | 1. Ridership trend | Q2 Monthly year-over-year change, Jan 2024–Sep 2026 | Line, 33 months (`charts.trend_line`, kind percent) | Shows whether the decline is worsening or easing | (shared with Q1) |
-| 2. Neighborhoods | Q3 Top 10 neighborhoods by trips lost, with revenue lost | Two ranked bars side by side, trips lost and revenue lost, in red (`charts.ranked_bar`) | Ranked list; red marks a loss; both losses at a glance | Biggest loser (trips lost) · Best held up (revenue % change) · Neighborhoods flagged · Company revenue per mile |
+| 2. Neighborhoods | Q3 Top 10 neighborhoods by trips lost, with revenue lost | Two ranked bars side by side, trips lost and revenue lost (`charts.ranked_bar`); the top loser in the accent color | Ranked list; both losses at a glance | Biggest loser (trips lost) · Best held up (revenue % change) · Neighborhoods flagged · Company revenue per mile |
 | 2. Neighborhoods | Q4 Top 10 qualifying neighborhoods by revenue % change | Ranked bars (`charts.ranked_bar`, kind percent) | Ranked list | (shared) |
 | 2. Neighborhoods | Q5 Qualifying neighborhoods ≤ 85% of company revenue per mile | Table: neighborhood · revenue per mile · % below company (`st.dataframe`); `charts.nothing_to_show` when none | Short list of exact values | (shared) |
 | 3. Hours and days | Q6 Average trips per day by hour | Line across hours 0–23 (`charts.trend_line`, kind count) | Shape of the day | Busiest hour (trips a day) · Busiest weekday (vs quietest) · Hours flagged · Company revenue per mile |
@@ -36,9 +36,9 @@ dashboard is finished, the team makes the look its own in Make it yours
 ├─────────────────┬─────────────────┬─────────────────┬────────────────┤
 │ Trips, Jan–Sep  │ 2026 vs 2023    │ Latest 3 months │ September 2026 │
 │ 2026: 381,870   │ -35.3%          │ -10.4%          │ -4.7%          │
-│ -14.1% vs 2025  │                 │ vs -14.9% before│ vs Sep 2025    │
+│ -62,662 vs 2025 │                 │ vs -14.9% before│ vs Sep 2025    │
 ├─────────────────┴─────────────────┴─────────────────┴────────────────┤
-│ Trips fell every year, from 590,169 in 2023 to 381,870 in 2026       │
+│ Trips fell every year: -16.0%, -10.3% and -14.1%, to 381,870 in 2026 │
 │ Counted trips, January–September of each year                        │
 │   ●───────●──────●──────● 381,870         [line, 2023–2026]          │
 │   Q1 · charts.trend_line                                             │
@@ -68,7 +68,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 │                  ││ Jan–Sep 2026 against 2023; part of revenue estimated │
 │                  ││  Trips lost          │  Revenue lost                 │
 │                  ││  ████████ E Harlem S │  ████████ ...                 │
-│                  ││  ██████   ...        │  ██████   ...    (red, top 10)│
+│                  ││  ██████   ...        │  ██████   ...        (top 10) │
 │                  ││  Q3 · two charts.ranked_bar side by side             │
 │                  │├──────────────────────────────────────────────────────┤
 │                  ││ West Concourse held up best: revenue +34.5%          │
@@ -82,7 +82,8 @@ dashboard is finished, the team makes the look its own in Make it yours
 │                  ││ Revenue per mile, Jan–Sep 2026; part estimated       │
 │                  ││  Neighborhood | Revenue per mile | Below company     │
 │                  ││  Washington Heights North | $4.27 | -30.2%  ...      │
-│                  ││  (none flagged → charts.nothing_to_show note)        │
+│                  ││  (none flagged → headline says so, then             │
+│                  ││   charts.nothing_to_show note)                       │
 │                  ││  Q5 · st.dataframe                                   │
 └──────────────────┘└──────────────────────────────────────────────────────┘
 ```
