@@ -88,3 +88,15 @@ Percentages are rounded to one decimal, revenue to the nearest dollar, revenue p
 
 ## Out of scope
 
+The dashboard does not include:
+
+- Profit or costs. It shows revenue only (fare plus extras).
+- Forecasts of future trips or revenue.
+- Proof of why trips declined, including whether the congestion fee caused a change. It only compares the two groups.
+- Competitors, weather, drivers or vehicles.
+- Passenger counts or tips. "Ridership" means trips.
+- Periods the reader picks. January–September is fixed, and the only filter is borough.
+- Hours or weekdays broken down by neighborhood.
+- A recommendation page. Ellen draws the recommendation from the four screens.
+- Months after September 2026.
+- A map.
