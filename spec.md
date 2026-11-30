@@ -28,6 +28,7 @@ Terms used in the table:
 
 - **Counted trip:** a record with `total_amount` above 0. Dates are by `pickup_at`.
 - **Revenue:** `fare_amount + extra`, added over all records so reversals cancel the original charge. Tips, tolls, taxes and surcharges are left out.
+- **Estimated revenue for Myle Technologies (`vendor_id` 6):** its fares are mostly not recorded in `fare_amount`, so its revenue is `total_amount − tip_amount − tolls_amount − mta_tax − improvement_surcharge − congestion_surcharge − cbd_congestion_fee`, with empty values counted as 0. This assumes the unassigned money is fare, which the database cannot confirm. Wherever the table says revenue, it includes this estimate, and every screen showing revenue says part of it is estimated.
 - **Distance record:** `total_amount` above 0 and `distance_miles` above 0 and no more than 100.
 - **Named neighborhood:** a pickup zone whose borough is not `N/A` or `Unknown`. Company totals include every record.
 - **Qualifying neighborhood:** a named neighborhood with at least 1,000 counted trips in January–September 2023.
@@ -39,14 +40,14 @@ Terms used in the table:
 | Year-over-year change in trips (Q1, Q9) | (trips this year ÷ trips year before − 1) × 100; Q1 also 2026 against 2023 | One row per year (Q9: per year and destination group) | Counted trip; Jan–Sep | trip.pickup_at, total_amount, dropoff_zone_id |
 | Monthly year-over-year change (Q2) | (trips in month ÷ trips in same month a year earlier − 1) × 100 | One row per month, Jan 2024–Sep 2026 | Counted trip | trip.pickup_at, total_amount |
 | Speeding-up test (Q2) | Simple average of the monthly change for Jul–Sep 2026 minus that for Apr–Jun 2026; below 0 means speeding up | One row | Counted trip | trip.pickup_at, total_amount |
-| Trips and revenue lost (Q3) | 2026 minus 2023, for trips and for revenue; top 10 by most trips lost | One row per pickup neighborhood | Named neighborhood; Jan–Sep; trips use counted trip, revenue uses all records | trip.pickup_zone_id, pickup_at, total_amount, fare_amount, extra; zone.zone_id, zone_name, borough |
-| Revenue change (Q4) | (2026 revenue ÷ 2023 revenue − 1) × 100; top 10, highest first | One row per pickup neighborhood | Qualifying neighborhood; Jan–Sep | trip.pickup_zone_id, pickup_at, fare_amount, extra; zone.zone_id, zone_name, borough |
-| Revenue per mile (Q5, Q8) | sum of revenue ÷ sum of distance_miles | One row per pickup neighborhood or pickup hour | Distance record; Jan–Sep 2026; Q5 qualifying neighborhoods | trip.pickup_zone_id, pickup_at, distance_miles, fare_amount, extra, total_amount |
+| Trips and revenue lost (Q3) | 2026 minus 2023, for trips and for revenue; top 10 by most trips lost | One row per pickup neighborhood | Named neighborhood; Jan–Sep; trips use counted trip, revenue uses all records | trip.pickup_zone_id, pickup_at, total_amount, fare_amount, extra, vendor_id, tip_amount, tolls_amount, mta_tax, improvement_surcharge, congestion_surcharge, cbd_congestion_fee; zone.zone_id, zone_name, borough |
+| Revenue change (Q4) | (2026 revenue ÷ 2023 revenue − 1) × 100; top 10, highest first | One row per pickup neighborhood | Qualifying neighborhood; Jan–Sep | trip.pickup_zone_id, pickup_at, fare_amount, extra, vendor_id, tip_amount, tolls_amount, mta_tax, improvement_surcharge, congestion_surcharge, cbd_congestion_fee, total_amount; zone.zone_id, zone_name, borough |
+| Revenue per mile (Q5, Q8) | sum of revenue ÷ sum of distance_miles | One row per pickup neighborhood or pickup hour | Distance record; Jan–Sep 2026; Q5 qualifying neighborhoods | trip.pickup_zone_id, pickup_at, distance_miles, fare_amount, extra, vendor_id, tip_amount, tolls_amount, mta_tax, improvement_surcharge, congestion_surcharge, cbd_congestion_fee, total_amount |
 | Not worth the effort (Q5, Q8) | Flag when revenue per mile ≤ 85% of company revenue per mile | One row per qualifying neighborhood or hour | Company figure: all distance records, Jan–Sep 2026, every neighborhood | Same as revenue per mile |
 | Average trips per day by hour (Q6) | trips in the hour ÷ 273 calendar days | One row per pickup hour (0–23) | Counted trip; Jan–Sep 2026 | trip.pickup_at, total_amount |
 | Average trips per day by weekday (Q7) | trips on the weekday ÷ number of those weekdays in the period | One row per weekday | Counted trip; Jan–Sep 2026 | trip.pickup_at, total_amount |
 | Lower Manhattan share of trips (Q10) | lower Manhattan trips ÷ all trips × 100 | One row per year (2024, 2026) | Counted trip; Jan–Sep | trip.dropoff_zone_id, pickup_at, total_amount |
-| Lower Manhattan share of revenue (Q10) | lower Manhattan revenue ÷ all revenue × 100 | One row per year (2024, 2026) | All records; Jan–Sep | trip.dropoff_zone_id, pickup_at, fare_amount, extra |
+| Lower Manhattan share of revenue (Q10) | lower Manhattan revenue ÷ all revenue × 100 | One row per year (2024, 2026) | All records; Jan–Sep | trip.dropoff_zone_id, pickup_at, fare_amount, extra, vendor_id, tip_amount, tolls_amount, mta_tax, improvement_surcharge, congestion_surcharge, cbd_congestion_fee, total_amount |
 
 ## Data sources
 
@@ -54,7 +55,7 @@ Database `streetfare`, data from January 1, 2023 to September 30, 2026.
 
 | Table | Columns used |
 |---|---|
-| trip | trip_id, pickup_at, pickup_zone_id, dropoff_zone_id, distance_miles, fare_amount, extra, total_amount, cbd_congestion_fee (to build the lower Manhattan list) |
+| trip | trip_id, pickup_at, pickup_zone_id, dropoff_zone_id, distance_miles, fare_amount, extra, total_amount, vendor_id, tip_amount, tolls_amount, mta_tax, improvement_surcharge, congestion_surcharge, cbd_congestion_fee (also used to build the lower Manhattan list) |
 | zone | zone_id, zone_name, borough |
 
 ## Screens and interactions
@@ -76,21 +77,21 @@ Percentages are rounded to one decimal, revenue to the nearest dollar, revenue p
 - **AC-2** (question 1): Given the data from January 2023 to September 2026, when Ellen opens Ridership trend, then it shows changes of -16.0% (2024), -10.3% (2025) and -14.1% (2026), and -35.3% for 2026 against 2023.
 - **AC-3** (question 2): Given the data from January 2023 to September 2026, when Ellen opens Ridership trend, then it shows 33 monthly year-over-year changes, January 2024 to September 2026, with September 2026 at -4.7%.
 - **AC-4** (question 2): Given the data from January 2023 to September 2026, when Ellen opens Ridership trend, then it shows an average change of -10.4% for the latest three months against -14.9% for the three before, labeled "not speeding up".
-- **AC-5** (question 3): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then the losses list has 10 neighborhoods, East Harlem South first at -27,035 trips and -$423,664 revenue.
-- **AC-6** (question 4): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then the held-up list has 10 neighborhoods, each with at least 1,000 trips in January–September 2023, from West Concourse (+27.1%) to Red Hook (-28.4%).
-- **AC-7** (question 5): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then exactly 12 neighborhoods are flagged not worth the effort, Crown Heights North lowest at $1.70 per mile against the company's $5.35.
-- **AC-8** (question 3, 4, 5): Given the data from January 2023 to September 2026, when Ellen chooses Queens in the borough filter, then Forest Hills leads the losses (-12,867 trips), Jamaica leads the held-up list (-7.5%), 4 neighborhoods are flagged, and the company figure stays $5.35.
+- **AC-5** (question 3): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then the losses list has 10 neighborhoods, East Harlem South first at -27,035 trips and -$396,384 revenue.
+- **AC-6** (question 4): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then the held-up list has 10 neighborhoods, each with at least 1,000 trips in January–September 2023, from West Concourse (+34.5%) to Upper East Side North (-23.1%).
+- **AC-7** (question 5): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then exactly 6 neighborhoods are flagged not worth the effort, Washington Heights North lowest at $4.27 per mile against the company's $6.12.
+- **AC-8** (question 3, 4, 5): Given the data from January 2023 to September 2026, when Ellen chooses Queens in the borough filter, then Forest Hills leads the losses (-12,867 trips), Jamaica leads the held-up list (-5.0%), no neighborhoods are flagged and the screen says so, and the company figure stays $6.12.
 - **AC-9** (question 6): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then it shows 24 hours, with the 5 p.m. hour busiest at 108.7 trips a day.
 - **AC-10** (question 7): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then it shows 7 weekdays, Thursday highest at 1,600.6 trips a day and Sunday lowest at 1,111.3.
-- **AC-11** (question 8): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then only the 5 a.m., 6 a.m. and 7 a.m. hours are flagged not worth the effort.
+- **AC-11** (question 8): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then only the 5 a.m. and 6 a.m. hours are flagged not worth the effort.
 - **AC-12** (question 9): Given the data from January 2023 to September 2026, when Ellen opens Congestion fee, then lower Manhattan shows -15.7%, -10.1% and -19.1% for 2024, 2025 and 2026, and elsewhere shows -16.0%, -10.3% and -13.6%.
-- **AC-13** (question 10): Given the data from January 2023 to September 2026, when Ellen opens Congestion fee, then lower Manhattan's share shows as 9.0% of trips in 2024 and 8.5% in 2026, and 14.8% and 14.3% of revenue.
+- **AC-13** (question 10): Given the data from January 2023 to September 2026, when Ellen opens Congestion fee, then lower Manhattan's share shows as 9.0% of trips in 2024 and 8.5% in 2026, and 14.8% and 14.2% of revenue.
 
 ## Out of scope
 
 The dashboard does not include:
 
-- Profit or costs. It shows revenue only (fare plus extras).
+- Profit or costs. It shows revenue only (fare plus extras, estimated for one vendor).
 - Forecasts of future trips or revenue.
 - Proof of why trips declined, including whether the congestion fee caused a change. It only compares the two groups.
 - Competitors, weather, drivers or vehicles.
