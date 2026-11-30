@@ -13,6 +13,9 @@
 
 1. How many trips did we run in January–September of each year from 2023 to 2026, and what was the percentage change each year, and 2026 against 2023?
 2. Is the decline speeding up: for each month since January 2024, what was the percentage change in trips from the same month a year earlier, and is the average for the latest three months worse than for the three months before them?
+3. Which 10 pickup neighborhoods lost the most trips, January–September 2026 against January–September 2023, and how much revenue did each lose?
+4. Among pickup neighborhoods with at least 1,000 trips in January–September 2023, which 10 held up best in revenue (percentage change, January–September 2026 against 2023)?
+5. Among those same neighborhoods, which are not worth the effort: revenue per mile below the company-wide average in January–September 2026?
 
 ## Metric definitions
 
