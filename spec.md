@@ -19,7 +19,7 @@
 6. Which pickup hours are busiest: average trips per day for each hour of the day, January–September 2026?
 7. Which days of the week are busiest: average trips per day for each weekday, January–September 2026?
 8. Which hours are not worth the effort: revenue per mile 15% or more below the company-wide average in January–September 2026?
-9. Did trips ending in lower Manhattan fall faster than trips ending elsewhere: percentage change for each group, January–September, for 2024, 2025 and 2026 against the year before? (Lower Manhattan: the 38 taxi zones where most trips have been charged the congestion fee, roughly south of 60th Street, counted by where the trip ends.)
+9. Did trips ending in lower Manhattan fall faster than trips ending elsewhere: percentage change for each group, January–September, for 2024, 2025 and 2026 against the year before? (Lower Manhattan: the 38 Manhattan taxi zones where most trips have been charged the congestion fee, roughly south of 60th Street, counted by where the trip ends.)
 10. How much of our business is at stake: what share of trips and of revenue ended in lower Manhattan in January–September of 2024 and 2026?
 
 ## Metric definitions
@@ -32,7 +32,7 @@ Terms used in the table:
 - **Distance record:** `total_amount` above 0 and `distance_miles` above 0 and no more than 100.
 - **Named neighborhood:** a pickup zone whose borough is not `N/A` or `Unknown`. Company totals include every record.
 - **Qualifying neighborhood:** a named neighborhood with at least 1,000 counted trips in January–September 2023.
-- **Lower Manhattan:** drop-off zone IDs 4, 12, 13, 45, 48, 50, 68, 79, 87, 88, 90, 100, 107, 113, 114, 125, 137, 144, 148, 158, 161, 162, 163, 164, 170, 186, 209, 211, 224, 229, 230, 231, 232, 233, 234, 246, 249, 261. Fixed list: zones where over half of drop-offs since January 5, 2025 carried `cbd_congestion_fee`. Every other record is "elsewhere".
+- **Lower Manhattan:** drop-off zone IDs 4, 12, 13, 45, 48, 50, 68, 79, 87, 88, 90, 100, 107, 113, 114, 125, 137, 144, 148, 158, 161, 162, 163, 164, 170, 186, 209, 211, 224, 229, 230, 231, 232, 233, 234, 246, 249, 261. Fixed list: Manhattan zones (`zone.borough` = `Manhattan`) where over half of drop-offs since January 5, 2025 carried `cbd_congestion_fee`. Every other record is "elsewhere".
 
 | Metric | Formula | Granularity | Filters | Source |
 |---|---|---|---|---|
