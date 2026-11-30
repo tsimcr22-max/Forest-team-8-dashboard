@@ -24,7 +24,38 @@
 
 ## Metric definitions
 
+Terms used in the table:
+
+- **Counted trip:** a record with `total_amount` above 0. Dates are by `pickup_at`.
+- **Revenue:** `fare_amount + extra`, added over all records so reversals cancel the original charge. Tips, tolls, taxes and surcharges are left out.
+- **Distance record:** `total_amount` above 0 and `distance_miles` above 0 and no more than 100.
+- **Named neighborhood:** a pickup zone whose borough is not `N/A` or `Unknown`. Company totals include every record.
+- **Qualifying neighborhood:** a named neighborhood with at least 1,000 counted trips in January–September 2023.
+- **Lower Manhattan:** drop-off zone IDs 4, 12, 13, 45, 48, 50, 68, 79, 87, 88, 90, 100, 107, 113, 114, 125, 137, 144, 148, 158, 161, 162, 163, 164, 170, 186, 209, 211, 224, 229, 230, 231, 232, 233, 234, 246, 249, 261. Fixed list: zones where over half of drop-offs since January 5, 2025 carried `cbd_congestion_fee`. Every other record is "elsewhere".
+
+| Metric | Formula | Granularity | Filters | Source |
+|---|---|---|---|---|
+| Trips (Q1, Q3, Q9) | Count of records | One row per year, neighborhood or destination group | Counted trip; Jan–Sep of each year | trip.trip_id, pickup_at, total_amount |
+| Year-over-year change in trips (Q1, Q9) | (trips this year ÷ trips year before − 1) × 100; Q1 also 2026 against 2023 | One row per year (Q9: per year and destination group) | Counted trip; Jan–Sep | trip.pickup_at, total_amount, dropoff_zone_id |
+| Monthly year-over-year change (Q2) | (trips in month ÷ trips in same month a year earlier − 1) × 100 | One row per month, Jan 2024–Sep 2026 | Counted trip | trip.pickup_at, total_amount |
+| Speeding-up test (Q2) | Simple average of the monthly change for Jul–Sep 2026 minus that for Apr–Jun 2026; below 0 means speeding up | One row | Counted trip | trip.pickup_at, total_amount |
+| Trips and revenue lost (Q3) | 2026 minus 2023, for trips and for revenue; top 10 by most trips lost | One row per pickup neighborhood | Named neighborhood; Jan–Sep; trips use counted trip, revenue uses all records | trip.pickup_zone_id, pickup_at, total_amount, fare_amount, extra; zone.zone_id, zone_name, borough |
+| Revenue change (Q4) | (2026 revenue ÷ 2023 revenue − 1) × 100; top 10, highest first | One row per pickup neighborhood | Qualifying neighborhood; Jan–Sep | trip.pickup_zone_id, pickup_at, fare_amount, extra; zone.zone_id, zone_name, borough |
+| Revenue per mile (Q5, Q8) | sum of revenue ÷ sum of distance_miles | One row per pickup neighborhood or pickup hour | Distance record; Jan–Sep 2026; Q5 qualifying neighborhoods | trip.pickup_zone_id, pickup_at, distance_miles, fare_amount, extra, total_amount |
+| Not worth the effort (Q5, Q8) | Flag when revenue per mile ≤ 90% of company revenue per mile | One row per qualifying neighborhood or hour | Company figure: all distance records, Jan–Sep 2026, every neighborhood | Same as revenue per mile |
+| Average trips per day by hour (Q6) | trips in the hour ÷ 273 calendar days | One row per pickup hour (0–23) | Counted trip; Jan–Sep 2026 | trip.pickup_at, total_amount |
+| Average trips per day by weekday (Q7) | trips on the weekday ÷ number of those weekdays in the period | One row per weekday | Counted trip; Jan–Sep 2026 | trip.pickup_at, total_amount |
+| Lower Manhattan share of trips (Q10) | lower Manhattan trips ÷ all trips × 100 | One row per year (2024, 2026) | Counted trip; Jan–Sep | trip.dropoff_zone_id, pickup_at, total_amount |
+| Lower Manhattan share of revenue (Q10) | lower Manhattan revenue ÷ all revenue × 100 | One row per year (2024, 2026) | All records; Jan–Sep | trip.dropoff_zone_id, pickup_at, fare_amount, extra |
+
 ## Data sources
+
+Database `streetfare`, data from January 1, 2023 to September 30, 2026.
+
+| Table | Columns used |
+|---|---|
+| trip | trip_id, pickup_at, pickup_zone_id, dropoff_zone_id, distance_miles, fare_amount, extra, total_amount, cbd_congestion_fee (to build the lower Manhattan list) |
+| zone | zone_id, zone_name, borough |
 
 ## Screens and interactions
 
