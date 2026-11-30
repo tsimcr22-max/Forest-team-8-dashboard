@@ -46,6 +46,7 @@ Terms used in the table:
 | Not worth the effort (Q5, Q8) | Flag when revenue per mile ≤ 85% of company revenue per mile | One row per qualifying neighborhood or hour | Company figure: all distance records, Jan–Sep 2026, every neighborhood | Same as revenue per mile |
 | Average trips per day by hour (Q6) | trips in the hour ÷ 273 calendar days | One row per pickup hour (0–23) | Counted trip; Jan–Sep 2026 | trip.pickup_at, total_amount |
 | Average trips per day by weekday (Q7) | trips on the weekday ÷ number of those weekdays in the period | One row per weekday | Counted trip; Jan–Sep 2026 | trip.pickup_at, total_amount |
+| Fee verdict (Q9) | Gap = unrounded lower Manhattan change − elsewhere change, in percentage points; below −2: "fell faster", above +2: "fell less", otherwise "about the same" | One row per year, 2024–2026 | Counted trip; Jan–Sep | trip.pickup_at, total_amount, dropoff_zone_id |
 | Lower Manhattan share of trips (Q10) | lower Manhattan trips ÷ all trips × 100 | One row per year (2024, 2026) | Counted trip; Jan–Sep | trip.dropoff_zone_id, pickup_at, total_amount |
 | Lower Manhattan share of revenue (Q10) | lower Manhattan revenue ÷ all revenue × 100 | One row per year (2024, 2026) | All records; Jan–Sep | trip.dropoff_zone_id, pickup_at, fare_amount, extra, vendor_id, tip_amount, tolls_amount, mta_tax, improvement_surcharge, congestion_surcharge, cbd_congestion_fee, total_amount |
 
@@ -86,6 +87,7 @@ Percentages are rounded to one decimal, revenue to the nearest dollar, revenue p
 - **AC-11** (question 8): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then only the 5 a.m. and 6 a.m. hours are flagged not worth the effort.
 - **AC-12** (question 9): Given the data from January 2023 to September 2026, when Ellen opens Congestion fee, then lower Manhattan shows -15.7%, -10.1% and -19.1% for 2024, 2025 and 2026, and elsewhere shows -16.0%, -10.3% and -13.6%.
 - **AC-13** (question 10): Given the data from January 2023 to September 2026, when Ellen opens Congestion fee, then lower Manhattan's share shows as 9.0% of trips in 2024 and 8.5% in 2026, and 14.8% and 14.2% of revenue.
+- **AC-14** (question 9): Given the data from January 2023 to September 2026, when Ellen opens Congestion fee, then it shows gaps of +0.3 points (2024, "about the same"), +0.2 (2025, "about the same") and -5.4 (2026, "fell faster"), with a note that this does not prove the fee caused it.
 
 ## Out of scope
 
