@@ -70,5 +70,21 @@ The borough filter limits the three neighborhood lists to the chosen borough (up
 
 ## Acceptance criteria
 
+Percentages are rounded to one decimal, revenue to the nearest dollar, revenue per mile to the cent.
+
+- **AC-1** (question 1): Given the data from January 2023 to September 2026, when Ellen opens Ridership trend, then it shows January–September trips of 590,169 (2023), 495,706 (2024), 444,532 (2025) and 381,870 (2026).
+- **AC-2** (question 1): Given the data from January 2023 to September 2026, when Ellen opens Ridership trend, then it shows changes of -16.0% (2024), -10.3% (2025) and -14.1% (2026), and -35.3% for 2026 against 2023.
+- **AC-3** (question 2): Given the data from January 2023 to September 2026, when Ellen opens Ridership trend, then it shows 33 monthly year-over-year changes, January 2024 to September 2026, with September 2026 at -4.7%.
+- **AC-4** (question 2): Given the data from January 2023 to September 2026, when Ellen opens Ridership trend, then it shows an average change of -10.4% for the latest three months against -14.9% for the three before, labeled "not speeding up".
+- **AC-5** (question 3): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then the losses list has 10 neighborhoods, East Harlem South first at -27,035 trips and -$423,664 revenue.
+- **AC-6** (question 4): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then the held-up list has 10 neighborhoods, each with at least 1,000 trips in January–September 2023, from West Concourse (+27.1%) to Red Hook (-28.4%).
+- **AC-7** (question 5): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then exactly 12 neighborhoods are flagged not worth the effort, Crown Heights North lowest at $1.70 per mile against the company's $5.35.
+- **AC-8** (question 3, 4, 5): Given the data from January 2023 to September 2026, when Ellen chooses Queens in the borough filter, then Forest Hills leads the losses (-12,867 trips), Jamaica leads the held-up list (-7.5%), 4 neighborhoods are flagged, and the company figure stays $5.35.
+- **AC-9** (question 6): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then it shows 24 hours, with the 5 p.m. hour busiest at 108.7 trips a day.
+- **AC-10** (question 7): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then it shows 7 weekdays, Thursday highest at 1,600.6 trips a day and Sunday lowest at 1,111.3.
+- **AC-11** (question 8): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then only the 5 a.m., 6 a.m. and 7 a.m. hours are flagged not worth the effort.
+- **AC-12** (question 9): Given the data from January 2023 to September 2026, when Ellen opens Congestion fee, then lower Manhattan shows -15.7%, -10.1% and -19.1% for 2024, 2025 and 2026, and elsewhere shows -16.0%, -10.3% and -13.6%.
+- **AC-13** (question 10): Given the data from January 2023 to September 2026, when Ellen opens Congestion fee, then lower Manhattan's share shows as 9.0% of trips in 2024 and 8.5% in 2026, and 14.8% and 14.3% of revenue.
+
 ## Out of scope
 
