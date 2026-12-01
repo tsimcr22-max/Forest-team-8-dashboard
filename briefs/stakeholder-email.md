@@ -8,7 +8,7 @@ There has been a downward trend in our trip volumes. At our annual strategy revi
 
 Please answer the following four questions using trip data from January 2023 through the most recent month available: 
 How has our ridership changed since 2023, and is this decline speeding up?
-Which neighborhoods have we lost the most business in, and which ones have held up in revenue for us?
+Which neighborhoods have we lost the most business in, and which ones have remained profitable for us?
 What times of day are the busiest, and what days of the week are the busiest?
 Did the Manhattan congestion fee that started in January 2025 cut into our trips into lower Manhattan? 
 
