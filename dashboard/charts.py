@@ -9,7 +9,9 @@ In Make it yours the look is the team's to change: change it here and in
 design.md in the same commit.
 
 Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
-"percent" (12.3%, from a fraction such as 0.123).
+"rate" (108.7, an average such as trips a day), "percent" (12.3%, from a
+fraction such as 0.123), "points" (-5.4 points, a difference between two
+percentages, given in points).
 """
 
 import pandas as pd
@@ -27,8 +29,10 @@ TEXT = "#1F2933"
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
-_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f"}
-_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}"}
+_D3 = {"money": "$,.0f", "count": ",.0f", "rate": ",.1f", "percent": ".1%", "points": ",.1f",
+       "cents": "$,.2f"}
+_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "rate": "{:,.1f}", "percent": "{:.1%}",
+       "points": "{:,.1f} points", "cents": "${:,.2f}"}
 
 
 def _kind(kind: str, largest: float) -> str:
@@ -55,19 +59,21 @@ def kpi_row(tiles: list[dict]) -> None:
     """A row of headline numbers, each against a comparison.
 
     Each tile is {"label", "value", "kind"} plus, optionally, "delta" (the
-    change against the comparison, same kind, written to the same precision
-    as the value) and "versus" (what it is compared with, such as "vs last
-    year").
+    change against the comparison, written to the same precision as the
+    value), "delta_kind" (when the change is another kind, such as "points"
+    between two percentages), "versus" (what it is compared with, such as "vs
+    last year") and "signed" (True writes a plus on a gain).
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
-            precision = _kind(tile["kind"], float(tile["value"]))
+            precision = tile.get("delta_kind") or _kind(tile["kind"], float(tile["value"]))
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        plus = "+" if tile.get("signed") and float(tile["value"]) > 0 else ""
+        column.metric(tile["label"], plus + fmt(tile["value"], tile["kind"]), delta)
 
 
 def ranked_bar(
@@ -82,12 +88,16 @@ def ranked_bar(
 
     The highlighted item (the largest, unless named) gets the accent color;
     the rest stay neutral. Each bar carries its value, so the chart needs no
-    axis numbers or gridlines.
+    axis numbers or gridlines. When some percentages are negative, gains carry
+    a plus, and the chart leaves room on the left for the labels.
     """
     data = df.nlargest(top, value)
     focus = highlight if highlight is not None else data.iloc[0][label]
     colors = [ACCENT if item == focus else NEUTRAL for item in data[label]]
     d3 = _D3[_kind(kind, data[value].abs().max())]
+    low, high = min(0, data[value].min()), max(0, data[value].max())
+    if low < 0 and kind == "percent":
+        d3 = "+" + d3
     fig = px.bar(data, x=value, y=label, orientation="h")
     fig.update_traces(
         marker_color=colors,
@@ -98,11 +108,20 @@ def ranked_bar(
     )
     fig.update_yaxes(categoryorder="total ascending", title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
+    if low < 0:
+        pad = 0.12 * (high - low)
+        fig.update_xaxes(range=[low - pad, high + (pad if high > 0 else 0)])
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
 
-def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> go.Figure:
-    """Change over time: one line in the accent color, the latest value labeled."""
+def trend_line(
+    df: pd.DataFrame, date: str, value: str, kind: str = "money", label: str = "last"
+) -> go.Figure:
+    """Change over time: one line in the accent color.
+
+    label: which values are written on the line: "last" (the latest), "peak"
+    (the highest), or "all" (every point, for a handful of points).
+    """
     data = df.sort_values(date)
     d3 = _D3[_kind(kind, data[value].abs().max())]
     fig = px.line(data, x=date, y=value)
@@ -110,14 +129,24 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
         line={"color": ACCENT, "width": 3},
         hovertemplate=f"%{{x}}: %{{y:{d3}}}<extra></extra>",
     )
-    last = data.iloc[-1]
-    fig.add_annotation(
-        x=last[date], y=last[value], text=fmt(last[value], kind),
-        showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},
-    )
+    end = len(data) - 1
+    marked = {"last": [end], "peak": [int(data[value].to_numpy().argmax())],
+              "all": range(len(data))}[label]
+    for i in marked:
+        point = data.iloc[i]
+        place = ({"xanchor": "left", "xshift": 8} if i == end
+                 else {"xanchor": "center" if label == "peak" and i else "left", "yshift": 14})
+        fig.add_annotation(
+            x=point[date], y=point[value], text=fmt(point[value], kind),
+            showarrow=False, font={"color": ACCENT, "size": 14}, **place,
+        )
     fig.update_xaxes(title=None, showgrid=False)
-    fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
-    return _house(fig, height=320)
+    axis = ",.1~f" if kind == "rate" else d3  # 100, not 100.0, on the axis
+    fig.update_yaxes(title=None, tickformat=axis, gridcolor="#ECEEF1")
+    fig = _house(fig, height=320)
+    if label != "last":
+        fig.update_layout(margin_t=30)  # room for a label above the highest point
+    return fig
 
 
 def show(fig: go.Figure) -> None:
@@ -125,9 +154,12 @@ def show(fig: go.Figure) -> None:
     st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
 
 
-def nothing_to_show(what: str = "these filters") -> None:
-    """The note shown when a filter leaves no rows."""
-    st.info(f"No data for {what}. Widen the filters to see results.")
+def nothing_to_show(what: str = "these filters", note: str = "") -> None:
+    """The note shown when a filter leaves no rows.
+
+    note: replaces the standard wording when an empty list is itself the answer.
+    """
+    st.info(note or f"No data for {what}. Widen the filters to see results.")
 
 
 def _house(fig: go.Figure, height: int) -> go.Figure:
