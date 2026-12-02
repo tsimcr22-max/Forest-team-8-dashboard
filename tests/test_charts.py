@@ -83,3 +83,13 @@ def test_ranked_bar_leaves_room_for_negative_labels():
     fig = charts.ranked_bar(changes, "place", "change", kind="percent")
     assert fig.layout.xaxis.range[0] < -0.231
     assert "+.1%" in fig.data[0].texttemplate
+
+
+def test_borough_map_titles_all_five_boroughs_and_marks_the_choice():
+    from dashboard.charts import borough_svg
+
+    drawing = borough_svg("Queens")
+    for name in ["Bronx", "Brooklyn", "Manhattan", "Queens", "Staten Island"]:
+        assert f">{name}</text>" in drawing
+    assert drawing.count("boro chosen") == 1
+    assert 'class="boro chosen" data-name="Queens"' in drawing

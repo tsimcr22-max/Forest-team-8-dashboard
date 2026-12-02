@@ -14,6 +14,9 @@ fraction such as 0.123), "points" (-5.4 points, a difference between two
 percentages, given in points).
 """
 
+import json
+from pathlib import Path
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -172,3 +175,153 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
         showlegend=False,
     )
     return fig
+
+
+def screen_selector_style():
+    """Draws the sidebar's screen choices as rectangles that grow on hover."""
+    st.html("""<style>
+    [data-testid="stSidebar"] [data-testid="stElementContainer"]:has([role="radiogroup"]),
+    [data-testid="stSidebar"] .stRadio,
+    [data-testid="stSidebar"] .stRadio > div { width: 100% !important; }
+    [data-testid="stSidebar"] [role="radiogroup"] {
+        gap: 0.6rem; width: 100%; align-items: stretch;
+    }
+    /* hide the round dot: the part of each choice that holds no text */
+    [data-testid="stSidebar"] [role="radiogroup"] label div:not(:has(p)) { display: none; }
+    [data-testid="stSidebar"] [role="radiogroup"] label {
+        width: 100%; box-sizing: border-box; margin: 0;
+        padding: 0.8rem 0.9rem; cursor: pointer;
+        background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 6px;
+        transition: transform 0.15s ease, background 0.15s ease;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover { transform: scale(1.08); background: #DCEBFA; }
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+        border: 2px solid #1F5FA8;
+        background: #DCEBFA;
+    }
+    [data-testid="stSidebar"] [role="radiogroup"] label p { font-weight: 700; font-size: 1.15rem; }
+    </style>""")
+
+
+# Where each borough's title sits on the map (longitude, latitude).
+BOROUGH_LABELS = {
+    "Bronx": (-73.865, 40.852), "Brooklyn": (-73.950, 40.645),
+    "Manhattan": (-73.985, 40.780), "Queens": (-73.815, 40.710),
+    "Staten Island": (-74.150, 40.580),
+}
+
+
+def borough_svg(selected=None):
+    """The five boroughs as a titled drawing; the selected one is marked."""
+    shapes = json.loads((Path(__file__).parent / "boroughs.geojson").read_text())
+    squeeze = 0.758  # cos(40.7 degrees): keeps New York's proportions true
+
+    def point(lon, lat):
+        return (lon + 74.27) * squeeze * 1000, (40.93 - lat) * 1000
+
+    areas, titles = [], []
+    for feature in shapes["features"]:
+        name = feature["properties"]["boroname"]
+        path = "".join(
+            "M" + "L".join("{:.1f},{:.1f}".format(*point(*p)) for p in polygon[0]) + "Z"
+            for polygon in feature["geometry"]["coordinates"])
+        x, y = point(*BOROUGH_LABELS[name])
+        chosen = " chosen" if name == selected else ""
+        areas.append(f'<g class="boro{chosen}" data-name="{name}" tabindex="0" role="button">'
+                     f'<path d="{path}"/><text x="{x:.1f}" y="{y:.1f}">{name}</text></g>')
+    return f'<svg viewBox="-20 -20 480 470" width="100%">{"".join(areas)}</svg>'
+
+
+_MAP_CSS = """
+.frame { background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 6px; padding: 0.6rem; }
+svg { display: block; width: 100%; height: 440px; overflow: hidden; }
+.boro { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center;
+        transition: transform 0.15s ease; }
+.boro path { fill: #CBD2D9; stroke: #FFFFFF; stroke-width: 1.5; vector-effect: non-scaling-stroke;
+             transition: fill 0.15s ease; }
+.boro text { font-weight: 700; fill: #000000; text-anchor: middle; pointer-events: none; }
+.boro.chosen path { fill: #1F5FA8; }
+.boro.chosen text { fill: #FFFFFF; }
+.boro:hover, .boro:focus-visible { transform: scale(1.05); }
+.boro:hover path, .boro:focus-visible path { fill: #7FA8D6; }
+.boro:hover text, .boro:focus-visible text { fill: #000000; }
+"""
+
+_MAP_JS = """
+const FULL = [-20, -20, 480, 470];
+
+export default function ({ data, parentElement, setStateValue }) {
+    let frame = parentElement.querySelector(".frame");
+    if (!frame) {
+        frame = document.createElement("div");
+        frame.className = "frame";
+        parentElement.appendChild(frame);
+    }
+    frame.innerHTML = data.svg;
+    const svg = frame.querySelector("svg");
+
+    // The view that frames one borough, with a little room around it.
+    const around = (area) => {
+        const box = area.querySelector("path").getBBox();
+        const pad = Math.max(box.width, box.height) * 0.08;
+        return [box.x - pad, box.y - pad, box.width + 2 * pad, box.height + 2 * pad];
+    };
+    // Draws a view, keeping the titles the same size on screen at any zoom.
+    const draw = (view) => {
+        frame.view = view;
+        svg.setAttribute("viewBox", view.join(" "));
+        const unit = Math.max(view[2] / (svg.clientWidth || 700), view[3] / 440);
+        svg.querySelectorAll("text").forEach((t) => (t.style.fontSize = 15 * unit + "px"));
+    };
+    const zoom = (target, done) => {
+        cancelAnimationFrame(frame.timer);
+        const from = frame.view || FULL;
+        const start = performance.now();
+        const step = (now) => {
+            const t = Math.min(Math.max((now - start) / 700, 0), 1);
+            const ease = t * t * (3 - 2 * t);
+            draw(from.map((v, i) => v + (target[i] - v) * ease));
+            if (t < 1) frame.timer = requestAnimationFrame(step);
+            else if (done) done();
+        };
+        frame.timer = requestAnimationFrame(step);
+    };
+
+    draw(frame.view || FULL);
+    const chosen = svg.querySelector(".boro.chosen");
+    zoom(chosen ? around(chosen) : FULL);
+
+    svg.querySelectorAll(".boro").forEach((area) => {
+        const choose = () => {
+            svg.querySelectorAll(".boro").forEach((b) => b.classList.toggle("chosen", b === area));
+            zoom(around(area), () => setStateValue("borough", area.dataset.name));
+        };
+        area.onclick = choose;
+        area.onkeydown = (e) => { if (e.key === "Enter") choose(); };
+    });
+}
+"""
+
+
+def borough_filter():
+    """A map on the screen that zooms into the clicked borough. Returns the choice."""
+    key = "borough_map"
+    selected = st.session_state.get(key, {}).get("borough")
+    component = st.components.v2.component("borough_map", css=_MAP_CSS, js=_MAP_JS)
+    st.html("""<style>
+    .st-key-show_all_boroughs button { padding: 0.7rem 1.4rem; }
+    .st-key-show_all_boroughs button p { font-size: 1.15rem; font-weight: 700; }
+    </style>""")
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.caption(f"Showing {selected or 'all boroughs'}. Click a borough to zoom in.",
+                   width="content")
+        if selected:
+            st.button("Show all boroughs", key="show_all_boroughs",
+                      on_click=_clear_borough, args=(key,))
+    component(key=key, data={"svg": borough_svg(selected)},
+              default={"borough": None}, on_borough_change=lambda: None)
+    return selected or "All boroughs"
+
+
+def _clear_borough(key):
+    del st.session_state[key]
