@@ -63,3 +63,23 @@ def test_kpi_row_shows_each_tile_with_its_comparison():
     app = AppTest.from_function(page).run()
     assert [m.value for m in app.metric] == ["$2,329", "59"]
     assert app.metric[0].delta == "+$13 vs last year"
+
+
+def test_averages_and_points_have_their_own_formats():
+    assert charts.fmt(1600.6, "rate") == "1,600.6"
+    assert charts.fmt(-5.44, "points") == "-5.4 points"
+
+
+def test_trend_line_labels_the_peak_or_every_point():
+    hours = pd.DataFrame({"hour": [0, 1, 2], "trips": [10.0, 108.7, 58.0]})
+    peak = charts.trend_line(hours, "hour", "trips", kind="rate", label="peak")
+    assert [a.text for a in peak.layout.annotations] == ["108.7"]
+    every = charts.trend_line(hours, "hour", "trips", kind="rate", label="all")
+    assert [a.text for a in every.layout.annotations] == ["10.0", "108.7", "58.0"]
+
+
+def test_ranked_bar_leaves_room_for_negative_labels():
+    changes = pd.DataFrame({"place": ["A", "B"], "change": [0.345, -0.231]})
+    fig = charts.ranked_bar(changes, "place", "change", kind="percent")
+    assert fig.layout.xaxis.range[0] < -0.231
+    assert "+.1%" in fig.data[0].texttemplate

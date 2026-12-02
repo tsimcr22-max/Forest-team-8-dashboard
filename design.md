@@ -16,13 +16,13 @@ dashboard is finished, the team makes the look its own in Make it yours
 
 | Screen | Framed question | Chart | Why | Tiles |
 |---|---|---|---|---|
-| 1. Ridership trend | Q1 Trips Jan–Sep by year, 2023–2026, and % change | Line, one point per year (`charts.trend_line`) | Change over time; the fall reads at a glance | 2026 trips (vs 2025) · 2026 vs 2023 · Latest 3 months' average change (vs 3 before, "speeding up" or not) · September 2026 change |
+| 1. Ridership trend | Q1 Trips Jan–Sep by year, 2023–2026, and % change | Line, one point per year, every point labeled, scale from zero (`charts.trend_line`, label all) | Change over time; the fall reads at a glance | 2026 trips (vs 2025) · 2026 vs 2023 · Latest 3 months' average change (vs 3 before, "speeding up" or not) · September 2026 change |
 | 1. Ridership trend | Q2 Monthly year-over-year change, Jan 2024–Sep 2026 | Line, 33 months (`charts.trend_line`, kind percent) | Shows whether the decline is worsening or easing | (shared with Q1) |
 | 2. Neighborhoods | Q3 Top 10 neighborhoods by trips lost, with revenue lost | Two ranked bars side by side, trips lost and revenue lost (`charts.ranked_bar`); the top loser in the accent color | Ranked list; both losses at a glance | Biggest loser (trips lost) · Best held up (revenue % change) · Neighborhoods flagged · Company revenue per mile |
 | 2. Neighborhoods | Q4 Top 10 qualifying neighborhoods by revenue % change | Ranked bars (`charts.ranked_bar`, kind percent) | Ranked list | (shared) |
-| 2. Neighborhoods | Q5 Qualifying neighborhoods ≤ 85% of company revenue per mile | Table: neighborhood · revenue per mile · % below company (`st.dataframe`); `charts.nothing_to_show` when none | Short list of exact values | (shared) |
-| 3. Hours and days | Q6 Average trips per day by hour | Line across hours 0–23 (`charts.trend_line`, kind count) | Shape of the day | Busiest hour (trips a day) · Busiest weekday (vs quietest) · Hours flagged · Company revenue per mile |
-| 3. Hours and days | Q7 Average trips per day by weekday | Ranked bars (`charts.ranked_bar`, kind count) | Busiest day at the top | (shared) |
+| 2. Neighborhoods | Q5 Qualifying neighborhoods ≤ 85% of company revenue per mile | Table: neighborhood · borough · revenue per mile · % below company (`st.dataframe`); `charts.nothing_to_show` when none | Short list of exact values | (shared) |
+| 3. Hours and days | Q6 Average trips per day by hour | Line across the 24 hours, the peak labeled (`charts.trend_line`, kind rate, label peak) | Shape of the day | Busiest hour (trips a day) · Busiest weekday (vs quietest) · Hours flagged · Company revenue per mile |
+| 3. Hours and days | Q7 Average trips per day by weekday | Ranked bars (`charts.ranked_bar`, kind rate) | Busiest day at the top | (shared) |
 | 3. Hours and days | Q8 Hours ≤ 85% of company revenue per mile | Table: hour · revenue per mile · % below company (`st.dataframe`) | Two rows of exact values | (shared) |
 | 4. Congestion fee | Q9 Lower Manhattan vs elsewhere, yearly % change 2024–2026 | Table: year · lower Manhattan · elsewhere · gap (points) · verdict, with a note that it does not prove the fee caused it (`st.dataframe`) | Every required number and the verdict in one place | 2026 lower Manhattan change (vs elsewhere) · 2026 gap and verdict · Share of trips 2026 (vs 2024) · Share of revenue 2026 (vs 2024) |
 | 4. Congestion fee | Q10 Lower Manhattan share of trips and revenue, 2024 and 2026 | Percent bars, four bars (`charts.ranked_bar`, kind percent) | Shares of a whole: bars, not a pie | (shared) |
@@ -36,10 +36,13 @@ dashboard is finished, the team makes the look its own in Make it yours
 ├─────────────────┬─────────────────┬─────────────────┬────────────────┤
 │ Trips, Jan–Sep  │ 2026 vs 2023    │ Latest 3 months │ September 2026 │
 │ 2026: 381,870   │ -35.3%          │ -10.4%          │ -4.7%          │
-│ -62,662 vs 2025 │                 │ vs -14.9% before│ vs Sep 2025    │
+│ -62,662 vs 2025 │                 │ +4.5 points     │ vs Sep 2025    │
+│                 │                 │ vs 3 before;    │                │
+│                 │                 │ not speeding up │                │
 ├─────────────────┴─────────────────┴─────────────────┴────────────────┤
 │ Trips fell every year: -16.0%, -10.3% and -14.1%, to 381,870 in 2026 │
 │ Counted trips, January–September of each year                        │
+│   590,169 495,706 444,532                 (all labeled, from zero)   │
 │   ●───────●──────●──────● 381,870         [line, 2023–2026]          │
 │   Q1 · charts.trend_line                                             │
 ├──────────────────────────────────────────────────────────────────────┤
@@ -61,8 +64,8 @@ dashboard is finished, the team makes the look its own in Make it yours
 │                  ││ Most trips  │ Best held up│ Not worth  │ Company    │
 │                  ││ lost        │             │ the effort │ revenue/mi │
 │                  ││ E Harlem S  │ W Concourse │ 6          │ $6.12      │
-│                  ││ -27,035     │ +34.5%      │ neighbor-  │ Jan–Sep    │
-│                  ││             │             │ hoods      │ 2026       │
+│                  ││ -27,035     │ +34.5%      │ neighbor-  │            │
+│                  ││             │             │ hoods      │            │
 │                  │├─────────────┴─────────────┴────────────┴────────────┤
 │                  ││ East Harlem South lost 27,035 trips and $396,384     │
 │                  ││ Jan–Sep 2026 against 2023; part of revenue estimated │
@@ -80,8 +83,8 @@ dashboard is finished, the team makes the look its own in Make it yours
 │                  │├──────────────────────────────────────────────────────┤
 │                  ││ 6 neighborhoods earn 15%+ below the company's $6.12  │
 │                  ││ Revenue per mile, Jan–Sep 2026; part estimated       │
-│                  ││  Neighborhood | Revenue per mile | Below company     │
-│                  ││  Washington Heights North | $4.27 | -30.2%  ...      │
+│                  ││ Neighborhood | Borough | Revenue/mile | Below company│
+│                  ││ Washington Heights North | Manhattan | $4.27 | -30.2%│
 │                  ││  (none flagged → headline says so, then             │
 │                  ││   charts.nothing_to_show note)                       │
 │                  ││  Q5 · st.dataframe                                   │
@@ -102,14 +105,14 @@ dashboard is finished, the team makes the look its own in Make it yours
 ├─────────────────┴─────────────────┴─────────────────┴────────────────┤
 │ Trips peak at 5 p.m., 108.7 a day                                    │
 │ Average trips per day by pickup hour, Jan–Sep 2026                   │
-│   __/‾‾‾\__/‾‾‾‾‾\_                       [line, hours 0–23]         │
-│   Q6 · charts.trend_line (count)                                     │
+│   __/‾‾‾\__/‾‾‾‾‾\_                       [line, 5 p.m. labeled]     │
+│   Q6 · charts.trend_line (rate)                                      │
 ├──────────────────────────────────────────────────────────────────────┤
 │ Thursday is busiest at 1,600.6 trips a day; Sunday quietest          │
 │ Average trips per day by weekday, Jan–Sep 2026                       │
 │   ████████ Thursday 1,600.6                                          │
 │   ...      Sunday 1,111.3                   (7 bars)                 │
-│   Q7 · charts.ranked_bar (count)                                     │
+│   Q7 · charts.ranked_bar (rate)                                      │
 ├──────────────────────────────────────────────────────────────────────┤
 │ Only 5 a.m. and 6 a.m. earn 15%+ below the company's $6.12 a mile    │
 │ Revenue per mile by pickup hour, Jan–Sep 2026; part estimated        │
@@ -130,8 +133,9 @@ dashboard is finished, the team makes the look its own in Make it yours
 ├─────────────────┬─────────────────┬─────────────────┬────────────────┤
 │ Lower Manhattan │ Gap, 2026       │ Share of trips  │ Share of       │
 │ 2026: -19.1%    │ -5.4 points     │ 2026: 8.5%      │ revenue 2026:  │
-│ vs elsewhere    │ "fell faster"   │ vs 9.0% in 2024 │ 14.2%          │
-│ -13.6%          │                 │                 │ vs 14.8% 2024  │
+│ -5.4 points     │ "fell faster"   │ -0.5 points     │ 14.2%          │
+│ vs elsewhere    │                 │ vs 2024         │ -0.6 points    │
+│                 │                 │                 │ vs 2024        │
 ├─────────────────┴─────────────────┴─────────────────┴────────────────┤
 │ Lower Manhattan fell 5.4 points faster than elsewhere in 2026        │
 │ Change in counted trips, Jan–Sep, against the year before, by where  │
@@ -208,8 +212,12 @@ the chart with the team before building it, and add a row here.
 ### Numbers
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
-  with separators (1,234); percentages to one decimal (12.3%).
+  with separators (1,234); averages per day to one decimal (108.7), as
+  `spec.md` states them; percentages to one decimal (12.3%); a difference
+  between two percentages in points (-5.4 points), never with a % sign.
 - Bars start at zero.
+- A line labels its latest value, or the point its headline is about (the
+  peak), or every point when there are only a handful.
 
 ### Color
 
@@ -223,4 +231,5 @@ the chart with the team before building it, and add a row here.
 ### When there is nothing to show
 
 - A filter that leaves no rows shows a short note (`charts.nothing_to_show`)
-  in place of an error or an empty chart.
+  in place of an error or an empty chart. When an empty list is itself the
+  answer (nothing flagged), the note says so.

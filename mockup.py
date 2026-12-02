@@ -80,7 +80,7 @@ WEEKDAYS = pd.DataFrame({
 
 FEE = pd.DataFrame({"Year": [2024, 2025, 2026],
                     "Lower Manhattan": [-0.157, -0.101, -0.1908],
-                    "Elsewhere": [-0.160, -0.103, -0.1365]})
+                    "Elsewhere": [-0.160, -0.103, -0.1364]})
 FEE["Gap"] = (FEE["Lower Manhattan"] - FEE["Elsewhere"]) * 100
 FEE["Verdict"] = FEE["Gap"].map(
     lambda g: "Fell faster" if g < -2 else "Fell less" if g > 2 else "About the same")
@@ -99,15 +99,16 @@ def ridership_trend():
         {"label": "Trips, Jan–Sep 2026", "value": 381_870, "kind": "count",
          "delta": 381_870 - 444_532, "versus": "vs 2025"},
         {"label": "Trips, 2026 vs 2023", "value": -0.353, "kind": "percent"},
-        {"label": "Latest 3 months, vs a year earlier", "value": -0.104, "kind": "percent",
-         "delta": 0.045, "versus": "vs 3 months before (not speeding up)"},
+        {"label": "Latest 3 months: not speeding up", "value": -0.104, "kind": "percent",
+         "delta": 4.5, "delta_kind": "points", "versus": "vs 3 months before"},
         {"label": "September 2026, vs Sep 2025", "value": -0.047, "kind": "percent"},
     ])
 
     charts.headline("Trips fell every year: -16.0%, -10.3% and -14.1%, to 381,870 in 2026",
                     "Counted trips, January–September of each year.")
-    fig = charts.trend_line(YEARS, "Year", "Trips", kind="count")
+    fig = charts.trend_line(YEARS, "Year", "Trips", kind="count", label="all")
     fig.update_xaxes(dtick=1)
+    fig.update_yaxes(rangemode="tozero")
     charts.show(fig)
 
     charts.headline("The decline is not speeding up: -10.4% lately against -14.9% before",
@@ -130,14 +131,14 @@ def neighborhoods():
     charts.headline(
         f"{loser['Neighborhood']} lost the most trips{place}; "
         + (f"{len(flagged)} neighborhoods earn too little per mile to be worth the effort."
-           if len(flagged) else "no neighborhood earns too little per mile to drop."))
+           if len(flagged) else "none earn too little per mile to be worth the effort."))
     charts.kpi_row([
         {"label": f"Most trips lost: {loser['Neighborhood']}",
          "value": -loser["Trips lost"], "kind": "count"},
         {"label": f"Best held up: {best['Neighborhood']}",
-         "value": best["Revenue change"], "kind": "percent"},
+         "value": best["Revenue change"], "kind": "percent", "signed": True},
         {"label": "Neighborhoods not worth the effort", "value": len(flagged), "kind": "count"},
-        {"label": "Company revenue per mile, Jan–Sep 2026", "value": COMPANY_RPM, "kind": "money"},
+        {"label": "Company revenue per mile", "value": COMPANY_RPM, "kind": "money"},
     ])
 
     charts.headline(
@@ -181,7 +182,8 @@ def neighborhoods():
             f"No neighborhood{place} earns 15% or more below the company's "
             f"{charts.fmt(COMPANY_RPM, 'money')} a mile",
             f"Revenue per mile, January–September 2026. {ESTIMATED}")
-        charts.nothing_to_show(f"neighborhoods not worth the effort{place}")
+        charts.nothing_to_show(
+            note=f"No neighborhoods{place} are flagged as not worth the effort.")
 
 
 def hours_and_days():
@@ -190,21 +192,26 @@ def hours_and_days():
     st.title("Hours and days")
     charts.headline("The 5 p.m. hour and Thursdays are busiest; 5 a.m. and 6 a.m. earn too little.")
     charts.kpi_row([
-        {"label": "Busiest hour: 5 p.m., trips a day", "value": 108.7, "kind": "count"},
-        {"label": "Busiest day: Thursday, trips a day", "value": 1_600.6, "kind": "count",
+        {"label": "Busiest hour: 5 p.m., trips a day", "value": 108.7, "kind": "rate"},
+        {"label": "Busiest day: Thursday, trips a day", "value": 1_600.6, "kind": "rate",
          "delta": 1_600.6 - 1_111.3, "versus": "vs Sunday"},
         {"label": "Hours not worth the effort", "value": len(flagged), "kind": "count"},
-        {"label": "Company revenue per mile, Jan–Sep 2026", "value": COMPANY_RPM, "kind": "money"},
+        {"label": "Company revenue per mile", "value": COMPANY_RPM, "kind": "money"},
     ])
 
     charts.headline("Trips peak at 5 p.m., 108.7 a day",
-                    "Average counted trips per day by pickup hour (0 = midnight), "
+                    "Average counted trips per day by pickup hour, "
                     "January–September 2026.")
-    charts.show(charts.trend_line(HOURLY, "Hour", "Trips a day", kind="count"))
+    fig = charts.trend_line(HOURLY, "Hour", "Trips a day", kind="rate", label="peak")
+    ticks = list(range(0, 24, 3))
+    fig.update_xaxes(tickvals=ticks, ticktext=[hour_name(h) for h in ticks])
+    fig.update_traces(text=[hour_name(h) for h in HOURLY["Hour"]],
+                      hovertemplate="%{text}: %{y:,.1f}<extra></extra>")
+    charts.show(fig)
 
     charts.headline("Thursday is busiest at 1,600.6 trips a day; Sunday is quietest at 1,111.3",
                     "Average counted trips per day by weekday, January–September 2026.")
-    charts.show(charts.ranked_bar(WEEKDAYS, "Weekday", "Trips a day", kind="count"))
+    charts.show(charts.ranked_bar(WEEKDAYS, "Weekday", "Trips a day", kind="rate"))
 
     charts.headline(
         f"Only 5 a.m. and 6 a.m. earn 15% or more below the company's "
@@ -225,12 +232,12 @@ def congestion_fee():
                     "lower Manhattan is 8.5% of trips but 14.2% of revenue.")
     charts.kpi_row([
         {"label": "Lower Manhattan trips, 2026 vs 2025", "value": -0.1908, "kind": "percent",
-         "delta": -0.0543, "versus": "vs elsewhere (points)"},
-        {"label": "Gap 2026, points: fell faster", "value": -0.0543, "kind": "percent"},
+         "delta": -5.4, "delta_kind": "points", "versus": "vs elsewhere"},
+        {"label": "Gap 2026: fell faster", "value": -5.4, "kind": "points"},
         {"label": "Share of trips, 2026", "value": 0.085, "kind": "percent",
-         "delta": -0.005, "versus": "vs 2024"},
+         "delta": -0.5, "delta_kind": "points", "versus": "vs 2024"},
         {"label": "Share of revenue, 2026", "value": 0.142, "kind": "percent",
-         "delta": -0.006, "versus": "vs 2024"},
+         "delta": -0.6, "delta_kind": "points", "versus": "vs 2024"},
     ])
 
     charts.headline("Lower Manhattan fell 5.4 points faster than elsewhere in 2026",
