@@ -119,15 +119,17 @@ def ridership_trend():
 
 def neighborhoods():
     st.warning("Mockup: made-up numbers")
-    borough = st.sidebar.selectbox(
-        "Borough", ["All boroughs", "Bronx", "Brooklyn", "Manhattan", "Queens"])
+    st.title("Neighborhoods")
+    borough = charts.borough_filter()
     data = HOODS if borough == "All boroughs" else HOODS[HOODS["Borough"] == borough]
     place = "" if borough == "All boroughs" else f" in {borough}"
+    if data.empty:
+        charts.nothing_to_show(note=f"No neighborhoods to show{place}.")
+        return
     loser = data.nlargest(1, "Trips lost").iloc[0]
     best = data.nlargest(1, "Revenue change").iloc[0]
     flagged = data[data["Revenue per mile"] <= FLAG_LINE].sort_values("Revenue per mile")
 
-    st.title("Neighborhoods")
     charts.headline(
         f"{loser['Neighborhood']} lost the most trips{place}; "
         + (f"{len(flagged)} neighborhoods earn too little per mile to be worth the effort."
@@ -266,5 +268,6 @@ SCREENS = {
     "Congestion fee": congestion_fee,
 }
 
+charts.screen_selector_style()
 choice = st.sidebar.radio("Screen", list(SCREENS))
 SCREENS[choice]()

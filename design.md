@@ -58,7 +58,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 ```
 ┌ Sidebar ─────────┐┌──────────────────────────────────────────────────────┐
 │ Borough          ││ Neighborhoods                                        │
-│ [All boroughs ▾] ││ East Harlem South lost the most trips; 6 neighbor-   │
+│                  ││ East Harlem South lost the most trips; 6 neighbor-   │
 │                  ││ hoods earn too little per mile to be worth the effort│
 │                  │├─────────────┬─────────────┬────────────┬────────────┤
 │                  ││ Most trips  │ Best held up│ Not worth  │ Company    │
@@ -90,6 +90,12 @@ dashboard is finished, the team makes the look its own in Make it yours
 │                  ││  Q5 · st.dataframe                                   │
 └──────────────────┘└──────────────────────────────────────────────────────┘
 ```
+
+Borough filter: a map of the five boroughs, each titled, in place of a dropdown. It sits on
+the screen itself, under the title (not in the sidebar), and zooms into the clicked borough.
+Hovering names the borough, clicking filters the screen (the chosen one in the
+accent color), and "Show all boroughs" resets it. `charts.borough_filter`.
+Approved by Karis Avant (Spec Lead), 2026-12-02.
 
 ### Screen 3: Hours and days
 

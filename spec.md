@@ -64,11 +64,11 @@ Database `streetfare`, data from January 1, 2023 to September 30, 2026.
 | Screen | Framed questions | Shows | Filters |
 |---|---|---|---|
 | 1. Ridership trend | 1, 2 | Size of the decline by year, and whether it is speeding up | None |
-| 2. Neighborhoods | 3, 4, 5 | Where trips were lost, where revenue held up, which neighborhoods are not worth the effort | Borough (dropdown, default "All boroughs") |
+| 2. Neighborhoods | 3, 4, 5 | Where trips were lost, where revenue held up, which neighborhoods are not worth the effort | Borough (clickable map with titled boroughs, default "All boroughs") |
 | 3. Hours and days | 6, 7, 8 | Busiest hours and weekdays, which hours are not worth the effort | None |
 | 4. Congestion fee | 9, 10 | Lower Manhattan against elsewhere, and the share of business at stake | None |
 
-The borough filter limits the three neighborhood lists to the chosen borough (up to 10 rows for questions 3 and 4). The 1,000-trip minimum and the company-wide revenue per mile do not change with the filter.
+The borough map's outlines come from NYC Open Data (Borough Boundaries), saved in `dashboard/boroughs.geojson`; a button returns to "All boroughs". The borough filter limits the three neighborhood lists to the chosen borough (up to 10 rows for questions 3 and 4). The 1,000-trip minimum and the company-wide revenue per mile do not change with the filter.
 
 ## Acceptance criteria
 
@@ -81,7 +81,7 @@ Percentages are rounded to one decimal, revenue to the nearest dollar, revenue p
 - **AC-5** (question 3): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then the losses list has 10 neighborhoods, East Harlem South first at -27,035 trips and -$396,384 revenue.
 - **AC-6** (question 4): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then the held-up list has 10 neighborhoods, each with at least 1,000 trips in January–September 2023, from West Concourse (+34.5%) to Upper East Side North (-23.1%).
 - **AC-7** (question 5): Given the data from January 2023 to September 2026, when Ellen opens Neighborhoods with "All boroughs", then exactly 6 neighborhoods are flagged not worth the effort, Washington Heights North lowest at $4.27 per mile against the company's $6.12.
-- **AC-8** (question 3, 4, 5): Given the data from January 2023 to September 2026, when Ellen chooses Queens in the borough filter, then Forest Hills leads the losses (-12,867 trips), Jamaica leads the held-up list (-5.0%), no neighborhoods are flagged and the screen says so, and the company figure stays $6.12.
+- **AC-8** (question 3, 4, 5): Given the data from January 2023 to September 2026, when Ellen clicks Queens on the borough map, then Forest Hills leads the losses (-12,867 trips), Jamaica leads the held-up list (-5.0%), no neighborhoods are flagged and the screen says so, and the company figure stays $6.12.
 - **AC-9** (question 6): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then it shows 24 hours, with the 5 p.m. hour busiest at 108.7 trips a day.
 - **AC-10** (question 7): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then it shows 7 weekdays, Thursday highest at 1,600.6 trips a day and Sunday lowest at 1,111.3.
 - **AC-11** (question 8): Given the data from January 2023 to September 2026, when Ellen opens Hours and days, then only the 5 a.m. and 6 a.m. hours are flagged not worth the effort.
@@ -102,4 +102,4 @@ The dashboard does not include:
 - Hours or weekdays broken down by neighborhood.
 - A recommendation page. Ellen draws the recommendation from the four screens.
 - Months after September 2026.
-- A map.
+- Any map other than the borough filter on Neighborhoods. (Changed from "A map"; approved by Karis Avant, Spec Lead, 2026-12-02.)
