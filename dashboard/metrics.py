@@ -42,6 +42,11 @@ COUNTED_TRIP = "total_amount > 0"
 # January to September, the months 2026 has data for. Dates are by pickup_at.
 JAN_SEP = "EXTRACT(MONTH FROM pickup_at) <= 9"
 
+# The years the dashboard covers, and the year every change is measured against.
+FIRST_YEAR = 2023
+LAST_YEAR = 2026
+YEARS = f"EXTRACT(YEAR FROM pickup_at) BETWEEN {FIRST_YEAR} AND {LAST_YEAR}"
+
 # Myle Technologies' fares are mostly not recorded in fare_amount.
 MYLE_VENDOR_ID = 6
 
@@ -61,18 +66,22 @@ def yearly_trips(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """Q1: counted trips in January–September of each year, with the change.
 
     Columns: year, trips, change_pct (against the year before; empty for the
-    first year), change_vs_2023_pct (against the first year).
+    first year), change_vs_2023_pct (against 2023, found by name).
+    With no data, the table comes back empty with the same columns.
     """
     df = read_sql(engine, f"""
         SELECT EXTRACT(YEAR FROM pickup_at)::int AS year, COUNT(*) AS trips
         FROM trip
-        WHERE {COUNTED_TRIP} AND {JAN_SEP}
+        WHERE {COUNTED_TRIP} AND {JAN_SEP} AND {YEARS}
         GROUP BY 1
         ORDER BY 1
     """)
     df["trips"] = df["trips"].astype(int)
     df["change_pct"] = (df["trips"] / df["trips"].shift(1) - 1) * 100
-    df["change_vs_2023_pct"] = (df["trips"] / df["trips"].iloc[0] - 1) * 100
+    base = df.loc[df["year"] == FIRST_YEAR, "trips"]
+    df["change_vs_2023_pct"] = (
+        (df["trips"] / base.iloc[0] - 1) * 100 if len(base) else float("nan")
+    )
     return df
 
 
@@ -88,7 +97,7 @@ def yearly_revenue(engine: sqlalchemy.Engine) -> pd.DataFrame:
                COALESCE(SUM({MYLE_ESTIMATE}) FILTER (WHERE vendor_id = {MYLE_VENDOR_ID}), 0)
                    AS myle_estimate
         FROM trip
-        WHERE {JAN_SEP}
+        WHERE {JAN_SEP} AND {YEARS}
         GROUP BY 1
         ORDER BY 1
     """)
