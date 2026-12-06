@@ -104,3 +104,54 @@ def yearly_revenue(engine: sqlalchemy.Engine) -> pd.DataFrame:
     df[["revenue", "myle_estimate"]] = df[["revenue", "myle_estimate"]].astype(float)
     return df
 
+
+# The last month with data; later months are never shown.
+LAST_MONTH = "2026-09-01"
+
+
+def monthly_yoy_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q2: for each month, the change in counted trips against the same month
+    a year earlier.
+
+    Columns: year, month, trips, change_pct. One row per month, January 2024
+    to September 2026 (33 rows). With no data, an empty table.
+    """
+    df = read_sql(engine, f"""
+        SELECT EXTRACT(YEAR FROM pickup_at)::int AS year,
+               EXTRACT(MONTH FROM pickup_at)::int AS month,
+               COUNT(*) AS trips
+        FROM trip
+        WHERE {COUNTED_TRIP} AND {YEARS}
+          AND pickup_at < DATE '{LAST_MONTH}' + INTERVAL '1 month'
+        GROUP BY 1, 2
+        ORDER BY 1, 2
+    """)
+    cols = ["year", "month", "trips", "change_pct"]
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    df["trips"] = df["trips"].astype(int)
+    # Match each month with the same month one year earlier, by name.
+    earlier = df.rename(columns={"trips": "trips_before"})
+    earlier["year"] += 1
+    df = df.merge(earlier, on=["year", "month"], how="inner")
+    df["change_pct"] = (df["trips"] / df["trips_before"] - 1) * 100
+    return df[cols].reset_index(drop=True)
+
+
+def speeding_up_test(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q2: is the decline getting worse? One row.
+
+    Columns: latest_avg_pct (simple average of the monthly change, Jul–Sep
+    2026), prior_avg_pct (Apr–Jun 2026), difference_pct (latest minus prior;
+    below 0 means speeding up), label ("speeding up" or "not speeding up").
+    """
+    cols = ["latest_avg_pct", "prior_avg_pct", "difference_pct", "label"]
+    m = monthly_yoy_change(engine)
+    if m.empty:
+        return pd.DataFrame(columns=cols)
+    in_2026 = m[m["year"] == 2026].set_index("month")["change_pct"]
+    latest = in_2026.reindex([7, 8, 9]).mean()
+    prior = in_2026.reindex([4, 5, 6]).mean()
+    diff = latest - prior
+    label = "speeding up" if diff < 0 else "not speeding up"
+    return pd.DataFrame([[latest, prior, diff, label]], columns=cols)
