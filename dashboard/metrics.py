@@ -155,3 +155,76 @@ def speeding_up_test(engine: sqlalchemy.Engine) -> pd.DataFrame:
     diff = latest - prior
     label = "speeding up" if diff < 0 else "not speeding up"
     return pd.DataFrame([[latest, prior, diff, label]], columns=cols)
+
+
+# ---------------------------------------------------------------------------
+# Revenue per mile and "not worth the effort" (Q5, Q8)
+# ---------------------------------------------------------------------------
+
+# A distance record: a counted trip with a believable distance.
+DISTANCE_RECORD = f"{COUNTED_TRIP} AND distance_miles > 0 AND distance_miles <= 100"
+
+# January to September 2026, the figures' window.
+IN_2026 = "pickup_at >= DATE '2026-01-01' AND pickup_at < DATE '2026-10-01'"
+IN_2023 = "pickup_at >= DATE '2023-01-01' AND pickup_at < DATE '2023-10-01'"
+
+# Not worth the effort: revenue per mile at or below 85% of the company's.
+NOT_WORTH_CUTOFF = 0.85
+# A qualifying neighborhood has at least this many counted trips in Jan-Sep 2023.
+MIN_TRIPS_2023 = 1000
+
+
+def company_revenue_per_mile(engine: sqlalchemy.Engine) -> float:
+    """Revenue per mile for the whole company, January–September 2026.
+
+    Every distance record counts, in every neighborhood; no filter changes it.
+    """
+    df = read_sql(engine, f"""
+        SELECT SUM({REVENUE}) / SUM(distance_miles) AS rpm
+        FROM trip
+        WHERE {DISTANCE_RECORD} AND {IN_2026}
+    """)
+    value = df["rpm"].iloc[0] if len(df) else None
+    return float("nan") if value is None or pd.isna(value) else float(value)
+
+
+def neighborhood_revenue_per_mile(
+    engine: sqlalchemy.Engine, borough: str | None = None
+) -> pd.DataFrame:
+    """Q5: revenue per mile for each qualifying pickup neighborhood, flagged
+    when it is 15% or more below the company figure.
+
+    Columns: neighborhood, borough, revenue_per_mile, company_revenue_per_mile,
+    not_worth_the_effort. Pass `borough` to keep one borough's neighborhoods;
+    the company figure and the 1,000-trip minimum do not change with it.
+    With no data, an empty table.
+    """
+    cols = ["neighborhood", "borough", "revenue_per_mile",
+            "company_revenue_per_mile", "not_worth_the_effort"]
+    df = read_sql(engine, f"""
+        WITH qualifying AS (
+            SELECT t.pickup_zone_id
+            FROM trip t
+            JOIN zone z ON z.zone_id = t.pickup_zone_id
+            WHERE t.{COUNTED_TRIP} AND t.{IN_2023}
+              AND z.borough NOT IN ('N/A', 'Unknown')
+            GROUP BY t.pickup_zone_id
+            HAVING COUNT(*) >= {MIN_TRIPS_2023}
+        )
+        SELECT z.zone_name AS neighborhood, z.borough,
+               SUM({REVENUE}) / SUM(t.distance_miles) AS revenue_per_mile
+        FROM trip t
+        JOIN qualifying q ON q.pickup_zone_id = t.pickup_zone_id
+        JOIN zone z ON z.zone_id = t.pickup_zone_id
+        WHERE t.{DISTANCE_RECORD} AND t.{IN_2026}
+          AND (CAST(:borough AS text) IS NULL OR z.borough = :borough)
+        GROUP BY z.zone_name, z.borough
+        ORDER BY revenue_per_mile
+    """, {"borough": borough})
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    company = company_revenue_per_mile(engine)
+    df["revenue_per_mile"] = df["revenue_per_mile"].astype(float)
+    df["company_revenue_per_mile"] = company
+    df["not_worth_the_effort"] = df["revenue_per_mile"] <= NOT_WORTH_CUTOFF * company
+    return df[cols].reset_index(drop=True)
