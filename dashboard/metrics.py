@@ -228,3 +228,80 @@ def neighborhood_revenue_per_mile(
     df["company_revenue_per_mile"] = company
     df["not_worth_the_effort"] = df["revenue_per_mile"] <= NOT_WORTH_CUTOFF * company
     return df[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Lower Manhattan against elsewhere (Q9)
+# ---------------------------------------------------------------------------
+
+# Fixed list of drop-off zones where most trips carry the congestion fee
+# (spec.md, "Lower Manhattan"). Every other record, including a trip with no
+# drop-off zone, is "elsewhere".
+LOWER_MANHATTAN_ZONES = (
+    4, 12, 13, 45, 48, 50, 68, 79, 87, 88, 90, 100, 107, 113, 114, 125, 137, 144,
+    148, 158, 161, 162, 163, 164, 170, 186, 209, 211, 224, 229, 230, 231, 232,
+    233, 234, 246, 249, 261,
+)
+_ZONE_LIST = ", ".join(str(z) for z in LOWER_MANHATTAN_ZONES)
+IN_LOWER_MANHATTAN = f"COALESCE(dropoff_zone_id IN ({_ZONE_LIST}), FALSE)"
+
+# A gap beyond this many points either way is a real difference.
+VERDICT_MARGIN = 2.0
+
+FEE_NOTE = "This does not prove the congestion fee caused the difference."
+
+
+def verdict_for_gap(gap_points: float) -> str:
+    """Below -2 points: "fell faster"; above +2: "fell less"; else "about the same"."""
+    if gap_points < -VERDICT_MARGIN:
+        return "fell faster"
+    if gap_points > VERDICT_MARGIN:
+        return "fell less"
+    return "about the same"
+
+
+def lower_manhattan_change(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q9: counted trips by where they end, January–September of each year,
+    with the change against the year before (2024–2026).
+
+    Columns: year, group ("Lower Manhattan" or "Elsewhere"), trips, change_pct
+    (empty for 2023). With no data, an empty table.
+    """
+    cols = ["year", "group", "trips", "change_pct"]
+    df = read_sql(engine, f"""
+        SELECT EXTRACT(YEAR FROM pickup_at)::int AS year,
+               CASE WHEN {IN_LOWER_MANHATTAN} THEN 'Lower Manhattan'
+                    ELSE 'Elsewhere' END AS "group",
+               COUNT(*) AS trips
+        FROM trip
+        WHERE {COUNTED_TRIP} AND {JAN_SEP} AND {YEARS}
+        GROUP BY 1, 2
+        ORDER BY 2, 1
+    """)
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    df["trips"] = df["trips"].astype(int)
+    df["change_pct"] = (df["trips"] / df.groupby("group")["trips"].shift(1) - 1) * 100
+    return df[cols].sort_values(["year", "group"]).reset_index(drop=True)
+
+
+def fee_verdict(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q9: did lower Manhattan fall faster than elsewhere? One row per year.
+
+    Columns: year, lower_manhattan_pct, elsewhere_pct, gap_points (the
+    unrounded lower Manhattan change minus the elsewhere change), verdict.
+    Show FEE_NOTE next to it.
+    """
+    cols = ["year", "lower_manhattan_pct", "elsewhere_pct", "gap_points", "verdict"]
+    df = lower_manhattan_change(engine)
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    wide = df[df["year"] > FIRST_YEAR].pivot(index="year", columns="group", values="change_pct")
+    out = pd.DataFrame({
+        "year": wide.index,
+        "lower_manhattan_pct": wide["Lower Manhattan"].to_numpy(),
+        "elsewhere_pct": wide["Elsewhere"].to_numpy(),
+    })
+    out["gap_points"] = out["lower_manhattan_pct"] - out["elsewhere_pct"]
+    out["verdict"] = out["gap_points"].map(verdict_for_gap)
+    return out[cols].reset_index(drop=True)
