@@ -134,6 +134,50 @@ def test_no_data_returns_empty_table_not_a_crash(monkeypatch):
     assert list(df.columns) == ["year", "trips", "change_pct", "change_vs_2023_pct"]
 
 
+def _month_count(engine, year: int, month: int) -> int:
+    """Independent answer: counted trips picked up in one calendar month."""
+    return scalar(
+        engine,
+        "SELECT count(*) FROM trip WHERE total_amount > 0 "
+        "AND pickup_at >= make_date(:y, :m, 1) "
+        "AND pickup_at < make_date(:y, :m, 1) + interval '1 month'",
+        {"y": year, "m": month},
+    )
+
+
+def _independent_change(engine, year: int, month: int) -> float:
+    now = _month_count(engine, year, month)
+    before = _month_count(engine, year - 1, month)
+    return (now / before - 1) * 100
+
+
+def test_ac3_monthly_change_reconciles(engine):
+    df = metrics.monthly_yoy_change(engine)
+    assert len(df) == 33
+    assert (df["year"].iloc[0], df["month"].iloc[0]) == (2024, 1)
+    assert (df["year"].iloc[-1], df["month"].iloc[-1]) == (2026, 9)
+    last = df.iloc[-1]
+    assert round(last["change_pct"], 1) == -4.7
+    # Every month against a separate count, not just the last one.
+    for row in df.itertuples():
+        assert row.change_pct == pytest.approx(
+            _independent_change(engine, int(row.year), int(row.month))
+        )
+
+
+def test_ac4_speeding_up_test(engine):
+    r = metrics.speeding_up_test(engine).iloc[0]
+    assert round(r["latest_avg_pct"], 1) == -10.4
+    assert round(r["prior_avg_pct"], 1) == -14.9
+    assert r["label"] == "not speeding up"
+    # Independent answer: simple averages of separately counted months.
+    latest = [_independent_change(engine, 2026, m) for m in (7, 8, 9)]
+    prior = [_independent_change(engine, 2026, m) for m in (4, 5, 6)]
+    assert r["latest_avg_pct"] == pytest.approx(sum(latest) / 3)
+    assert r["prior_avg_pct"] == pytest.approx(sum(prior) / 3)
+    assert r["difference_pct"] == pytest.approx(sum(latest) / 3 - sum(prior) / 3)
+
+
 def pd_isna(value) -> bool:
     import pandas as pd
 
