@@ -441,3 +441,27 @@ def taxi_drive_by(run: int) -> None:
                 transform: translateX(-180px); animation: taxi-drive 1.4s ease-in-out forwards;">
       <img src="data:image/svg+xml;base64,{_taxi_picture()}" width="150" height="62" alt="">
     </div>""")
+
+
+def finding_card(title: str, sections: list[tuple[str, list[str]]], tone: str = "accent") -> None:
+    """One card of findings: a title, then short labeled lists of items.
+
+    sections: (label, items) pairs, each item a line already written the
+    house way ("West Concourse  +34.5%"). tone: "accent" (held up), "loss"
+    (lost), or "neutral" (below the company figure); it colors the card's
+    edge only, and the title says what the card means.
+    """
+    edge = {"accent": ACCENT, "loss": NEGATIVE, "neutral": NEUTRAL}[tone]
+    body = "".join(
+        f'<div style="font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase;'
+        f' color: #5F6B76; margin-top: 0.9rem;">{html.escape(label)}</div>'
+        + "".join(f'<div style="font-size: 1.05rem; margin-top: 0.25rem;">{html.escape(item)}</div>'
+                  for item in items)
+        for label, items in sections
+    )
+    st.markdown(
+        f"""<div style="border-top: 6px solid {edge}; background: #F4F6F8; padding: 1rem 1.2rem 1.2rem;
+            min-height: 100%; color: {TEXT};">
+            <div style="font-size: 1.35rem; font-weight: 700;">{html.escape(title)}</div>{body}</div>""",
+        unsafe_allow_html=True,
+    )
