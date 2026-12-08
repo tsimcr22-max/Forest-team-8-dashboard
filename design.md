@@ -86,7 +86,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 │                  ││ 6 neighborhoods earn 15%+ below the company's $6.12  │
 │                  ││ Revenue per mile, Jan–Sep 2026; part estimated       │
 │                  ││ Neighborhood | Borough | Revenue/mile | Below company│
-│                  ││ Washington Heights North | Manhattan | $4.27 | -30.2%│
+│                  ││ Washington Heights North | Manhattan | $4.27 | -30.3%│
 │                  ││  (none flagged → headline says so, then             │
 │                  ││   charts.nothing_to_show note)                       │
 │                  ││  Q5 · st.dataframe                                   │
