@@ -193,7 +193,10 @@ def test_ac11_flagged_hours_on_screen(app, revenue_per_mile):
     assert flagged == [5, 6]
     assert f"${company:.2f}" == "$6.12"
     assert "$6.12" in tile_text(app)
-    assert "2 hours" in tile_text(app)
+    # The tile names the flagged hours and the rule (changed in Make it yours,
+    # #25, approved by Chris Tsimbinos, 2026-12-08; it said "2 hours").
+    assert "Hours earning 15%+ below company revenue/mile" in tile_text(app)
+    assert " and ".join(hour_label(h) for h in flagged) in tile_text(app)
     # The table lists exactly the flagged hours, each with its revenue per mile.
     assert app.dataframe, "No table of flagged hours on screen"
     table = app.dataframe[0].value

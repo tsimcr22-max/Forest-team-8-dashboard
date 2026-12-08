@@ -77,7 +77,9 @@ def kpi_row(tiles: list[dict]) -> None:
     value), "delta_kind" (when the change is another kind, such as "points"
     between two percentages), "versus" (what it is compared with, such as "vs
     last year"), "signed" (True writes a plus on a gain) and "unit" (words
-    written after the value, such as "hours" or "trips/day").
+    written after the value, such as "hours" or "trips/day"). Kind "text"
+    shows the value as written ("5 a.m. and 6 a.m."), for a tile that names
+    things instead of counting them.
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
@@ -87,8 +89,11 @@ def kpi_row(tiles: list[dict]) -> None:
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        plus = "+" if tile.get("signed") and float(tile["value"]) > 0 else ""
         unit = f" {tile['unit']}" if tile.get("unit") else ""
+        if tile["kind"] == "text":
+            column.metric(tile["label"], str(tile["value"]) + unit, delta, delta_color="off")
+            continue
+        plus = "+" if tile.get("signed") and float(tile["value"]) > 0 else ""
         # Gray comparisons: the house colors have no green, and the sign says the direction.
         column.metric(tile["label"], plus + fmt(tile["value"], tile["kind"]) + unit, delta,
                       delta_color="off")
@@ -185,12 +190,14 @@ def nothing_to_show(what: str = "these filters", note: str = "") -> None:
 def _house(fig: go.Figure, height: int) -> go.Figure:
     fig.update_layout(
         height=height,
-        margin={"l": 0, "r": 60, "t": 10, "b": 0},
+        margin={"l": 10, "r": 90, "t": 20, "b": 10},
         plot_bgcolor="white",
         paper_bgcolor="white",
         font={"color": TEXT, "size": 14},
         showlegend=False,
     )
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
     return fig
 
 
@@ -202,7 +209,8 @@ def screen_selector_style():
     [data-testid="stSidebar"] .stRadio,
     [data-testid="stSidebar"] .stRadio > div {{ width: 100% !important; }}
     [data-testid="stSidebar"] [role="radiogroup"] {{
-        gap: 0.6rem; width: 100%; align-items: stretch;
+        gap: 0.55rem; width: 100%; align-items: stretch;
+        padding: 0 0.35rem; box-sizing: border-box;
     }}
     /* hide the round dot: the part of each choice that holds no text */
     [data-testid="stSidebar"] [role="radiogroup"] label div:not(:has(p)) {{ display: none; }}
@@ -213,13 +221,28 @@ def screen_selector_style():
         transition: transform 0.15s ease, background 0.15s ease;
     }}
     [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
-        transform: scale(1.08); background: #22345C;
+        transform: scale(1.03); background: #22345C;
     }}
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
         border: 2px solid {TAXI_YELLOW}; background: {TAXI_YELLOW};
     }}
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {{ color: {NIGHT_NAVY}; }}
-    [data-testid="stSidebar"] [role="radiogroup"] label p {{ font-weight: 700; font-size: 1.15rem; }}
+    [data-testid="stSidebar"] [role="radiogroup"] label p {{
+        font-weight: 700; font-size: 1.05rem; line-height: 1.25; white-space: normal;
+    }}
+    /* Number tiles: long labels and values wrap instead of ending in "..." */
+    [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
+    [data-testid="stMetricValue"], [data-testid="stMetricValue"] *,
+    [data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {{
+        white-space: normal !important; overflow: visible !important;
+        text-overflow: clip !important; overflow-wrap: anywhere;
+    }}
+    [data-testid="stMetricLabel"] p {{ font-size: 0.95rem; line-height: 1.3; }}
+    [data-testid="stMetricValue"] {{ font-size: 2rem; line-height: 1.15; }}
+    /* Headlines wrap cleanly and keep a little air under them */
+    [data-testid="stMainBlockContainer"] h1 {{ line-height: 1.15; overflow-wrap: break-word; }}
+    [data-testid="stMainBlockContainer"] h3 {{ line-height: 1.3; overflow-wrap: break-word;
+        padding-bottom: 0.2rem; }}
     [data-testid="stHeader"]::after {{
         content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
         background: {CHECKER};
@@ -228,8 +251,8 @@ def screen_selector_style():
     st.sidebar.html(f"""
     <div style="padding: 0.2rem 0 1rem 0;">
       <div style="height: 12px; background: {CHECKER}; margin-bottom: 0.7rem;"></div>
-      <div style="font-size: 2rem; font-weight: 700; letter-spacing: 0.06em; color: #FFFFFF;
-                  line-height: 1;">STREET<span style="color: {TAXI_YELLOW};">FARE</span></div>
+      <div style="font-size: clamp(1.3rem, 2.1vw, 1.9rem); font-weight: 700; letter-spacing: 0.05em;
+                  color: #FFFFFF; line-height: 1.1; white-space: nowrap;">STREET<span style="color: {TAXI_YELLOW};">FARE</span></div>
       <div style="font-size: 0.95rem; color: #C9D1E0; margin-top: 0.35rem;">
         Cabs · Ridership review, 2023–2026</div>
     </div>""")
@@ -374,9 +397,9 @@ def hero_number(eyebrow: str, value: str, meaning: str, detail: str = "", loss: 
 <div style="padding: 2.5rem 0 1.5rem 0;">
   <div style="font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase;
               color: #5F6B76;">{html.escape(eyebrow)}</div>
-  <div style="font-size: clamp(5rem, 14vw, 11rem); font-weight: 700; line-height: 1;
+  <div style="font-size: clamp(4rem, 12vw, 10rem); font-weight: 700; line-height: 1.05; white-space: nowrap;
               color: {color}; margin: 0.4rem 0 0.6rem 0;">{html.escape(value)}</div>
-  <div style="font-size: 1.6rem; font-weight: 500; color: {TEXT};">{html.escape(meaning)}</div>
+  <div style="font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 500; line-height: 1.35; color: {TEXT};">{html.escape(meaning)}</div>
   <div style="font-size: 1rem; color: #5F6B76; margin-top: 0.4rem;">{html.escape(detail)}</div>
 </div>
 """,
@@ -455,13 +478,13 @@ def finding_card(title: str, sections: list[tuple[str, list[str]]], tone: str = 
     body = "".join(
         f'<div style="font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase;'
         f' color: #5F6B76; margin-top: 0.9rem;">{html.escape(label)}</div>'
-        + "".join(f'<div style="font-size: 1.05rem; margin-top: 0.25rem;">{html.escape(item)}</div>'
+        + "".join(f'<div style="font-size: 1rem; line-height: 1.35; margin-top: 0.3rem; overflow-wrap: anywhere;">{html.escape(item)}</div>'
                   for item in items)
         for label, items in sections
     )
     st.markdown(
         f"""<div style="border-top: 6px solid {edge}; background: #F4F6F8; padding: 1rem 1.2rem 1.2rem;
             min-height: 100%; color: {TEXT};">
-            <div style="font-size: 1.35rem; font-weight: 700;">{html.escape(title)}</div>{body}</div>""",
+            <div style="font-size: 1.2rem; font-weight: 700; line-height: 1.3;">{html.escape(title)}</div>{body}</div>""",
         unsafe_allow_html=True,
     )
