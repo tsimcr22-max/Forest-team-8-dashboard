@@ -361,3 +361,82 @@ def fee_verdict(engine: sqlalchemy.Engine) -> pd.DataFrame:
     out["gap_points"] = out["lower_manhattan_pct"] - out["elsewhere_pct"]
     out["verdict"] = out["gap_points"].map(verdict_for_gap)
     return out[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Average trips per day by hour and by weekday (Q6, Q7)
+# ---------------------------------------------------------------------------
+
+# Every date from January 1 to September 30, 2026 (273 days), one row each,
+# so the day counts come from the calendar rather than from the trips.
+CALENDAR_DAYS_2026 = (
+    "generate_series(DATE '2026-01-01', DATE '2026-09-30', INTERVAL '1 day')"
+)
+
+WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def trips_per_day_by_hour(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q6: average counted trips a day for each pickup hour, January–September
+    2026: trips in the hour ÷ 273 calendar days.
+
+    Columns: hour (0–23), trips_per_day. 24 rows, hour 0 first; an hour with
+    no trips shows 0. With no data, an empty table with the same columns.
+    """
+    cols = ["hour", "trips_per_day"]
+    df = read_sql(engine, f"""
+        WITH days AS (
+            SELECT count(*) AS n_days FROM {CALENDAR_DAYS_2026} AS d
+        ), trips AS (
+            SELECT EXTRACT(HOUR FROM pickup_at)::int AS hour, count(*) AS trips
+            FROM trip
+            WHERE {COUNTED_TRIP} AND {IN_2026}
+            GROUP BY 1
+        )
+        SELECT h AS hour, COALESCE(t.trips, 0) AS trips,
+               COALESCE(t.trips, 0)::float / days.n_days AS trips_per_day
+        FROM generate_series(0, 23) AS h
+        CROSS JOIN days
+        LEFT JOIN trips AS t ON t.hour = h
+        ORDER BY h
+    """)
+    if df.empty or df["trips"].sum() == 0:
+        return pd.DataFrame(columns=cols)
+    df["hour"] = df["hour"].astype(int)
+    return df[cols].reset_index(drop=True)
+
+
+def trips_per_day_by_weekday(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q7: average counted trips a day for each weekday, January–September
+    2026: trips on the weekday ÷ the number of those weekdays in the period.
+
+    Columns: weekday_number (1 = Monday … 7 = Sunday), weekday (its name),
+    trips_per_day. 7 rows, Monday first. With no data, an empty table with
+    the same columns.
+    """
+    cols = ["weekday_number", "weekday", "trips_per_day"]
+    # ISODOW numbers Monday 1 to Sunday 7; names come from WEEKDAY_NAMES, not
+    # the server's locale.
+    df = read_sql(engine, f"""
+        WITH days AS (
+            SELECT EXTRACT(ISODOW FROM d)::int AS weekday_number, count(*) AS n_days
+            FROM {CALENDAR_DAYS_2026} AS d
+            GROUP BY 1
+        ), trips AS (
+            SELECT EXTRACT(ISODOW FROM pickup_at)::int AS weekday_number,
+                   count(*) AS trips
+            FROM trip
+            WHERE {COUNTED_TRIP} AND {IN_2026}
+            GROUP BY 1
+        )
+        SELECT days.weekday_number, COALESCE(t.trips, 0) AS trips,
+               COALESCE(t.trips, 0)::float / days.n_days AS trips_per_day
+        FROM days
+        LEFT JOIN trips AS t USING (weekday_number)
+        ORDER BY days.weekday_number
+    """)
+    if df.empty or df["trips"].sum() == 0:
+        return pd.DataFrame(columns=cols)
+    df["weekday_number"] = df["weekday_number"].astype(int)
+    df["weekday"] = df["weekday_number"].map(lambda n: WEEKDAY_NAMES[n - 1])
+    return df[cols].reset_index(drop=True)
