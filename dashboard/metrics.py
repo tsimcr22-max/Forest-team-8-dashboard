@@ -305,3 +305,24 @@ def fee_verdict(engine: sqlalchemy.Engine) -> pd.DataFrame:
     out["gap_points"] = out["lower_manhattan_pct"] - out["elsewhere_pct"]
     out["verdict"] = out["gap_points"].map(verdict_for_gap)
     return out[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Neighborhoods that lost the most (Q3)
+# ---------------------------------------------------------------------------
+
+def neighborhood_losses(
+    engine: sqlalchemy.Engine, borough: str | None = None
+) -> pd.DataFrame:
+    """Q3: the 10 named pickup neighborhoods that lost the most counted trips,
+    January–September 2026 against January–September 2023, with the revenue
+    each lost.
+
+    Columns: neighborhood, borough, trips_2023, trips_2026, trips_lost,
+    revenue_2023, revenue_2026, revenue_lost. "Lost" is 2026 minus 2023, so a
+    loss is negative. Trips use counted trips; revenue uses all records, with
+    the Myle estimate. Most trips lost first (ties by neighborhood name). A
+    neighborhood with no 2026 records counts 0 for 2026. Pass `borough` to
+    rank one borough's neighborhoods only. With no data, an empty table.
+    """
+    raise NotImplementedError("Issue #11")
