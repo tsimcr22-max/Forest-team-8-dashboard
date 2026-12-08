@@ -231,6 +231,62 @@ def neighborhood_revenue_per_mile(
 
 
 # ---------------------------------------------------------------------------
+# Neighborhoods whose revenue held up best (Q4)
+# ---------------------------------------------------------------------------
+
+# How many neighborhoods the held-up list shows.
+HELD_UP_TOP = 10
+
+
+def neighborhood_revenue_held_up(
+    engine: sqlalchemy.Engine, borough: str | None = None
+) -> pd.DataFrame:
+    """Q4: the 10 qualifying pickup neighborhoods whose revenue held up best,
+    January–September 2026 against January–September 2023.
+
+    Revenue follows the shared rule (Myle estimate included, all records).
+    Change = (2026 revenue ÷ 2023 revenue − 1) × 100, highest first.
+
+    Columns: neighborhood, borough, trips_2023, revenue_2023, revenue_2026,
+    change_pct. Up to 10 rows. Pass `borough` to keep one borough's
+    neighborhoods; the 1,000-trip minimum does not change with it.
+    With no data, an empty table with the same columns.
+    """
+    cols = ["neighborhood", "borough", "trips_2023", "revenue_2023",
+            "revenue_2026", "change_pct"]
+    df = read_sql(engine, f"""
+        WITH per_zone AS (
+            -- Trips count counted trips only; revenue counts every record.
+            SELECT z.zone_name AS neighborhood, z.borough,
+                   COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2023}) AS trips_2023,
+                   SUM({REVENUE}) FILTER (WHERE {IN_2023}) AS revenue_2023,
+                   SUM({REVENUE}) FILTER (WHERE {IN_2026}) AS revenue_2026
+            FROM trip t
+            JOIN zone z ON z.zone_id = t.pickup_zone_id
+            WHERE z.borough NOT IN ('N/A', 'Unknown')
+              AND (CAST(:borough AS text) IS NULL OR z.borough = :borough)
+              -- Only the two windows compared; skips 2024-2025 rows early.
+              AND (({IN_2023}) OR ({IN_2026}))
+            GROUP BY z.zone_name, z.borough
+        )
+        SELECT neighborhood, borough, trips_2023, revenue_2023, revenue_2026,
+               (revenue_2026 / NULLIF(revenue_2023, 0) - 1) * 100 AS change_pct
+        FROM per_zone
+        WHERE trips_2023 >= {MIN_TRIPS_2023}
+        -- A change that cannot be computed (no revenue in a year) goes last,
+        -- never to the top; ties read alphabetically.
+        ORDER BY change_pct DESC NULLS LAST, neighborhood
+        LIMIT {HELD_UP_TOP}
+    """, {"borough": borough})
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    df["trips_2023"] = df["trips_2023"].astype(int)
+    for col in ("revenue_2023", "revenue_2026", "change_pct"):
+        df[col] = df[col].astype(float)
+    return df[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
 # Lower Manhattan against elsewhere (Q9)
 # ---------------------------------------------------------------------------
 
@@ -356,4 +412,83 @@ def neighborhood_losses(
         df[col] = df[col].astype(int)
     for col in ["revenue_2023", "revenue_2026", "revenue_lost"]:
         df[col] = df[col].astype(float)
+    return df[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Average trips per day by hour and by weekday (Q6, Q7)
+# ---------------------------------------------------------------------------
+
+# Every date from January 1 to September 30, 2026 (273 days), one row each,
+# so the day counts come from the calendar rather than from the trips.
+CALENDAR_DAYS_2026 = (
+    "generate_series(DATE '2026-01-01', DATE '2026-09-30', INTERVAL '1 day')"
+)
+
+WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def trips_per_day_by_hour(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q6: average counted trips a day for each pickup hour, January–September
+    2026: trips in the hour ÷ 273 calendar days.
+
+    Columns: hour (0–23), trips_per_day. 24 rows, hour 0 first; an hour with
+    no trips shows 0. With no data, an empty table with the same columns.
+    """
+    cols = ["hour", "trips_per_day"]
+    df = read_sql(engine, f"""
+        WITH days AS (
+            SELECT count(*) AS n_days FROM {CALENDAR_DAYS_2026} AS d
+        ), trips AS (
+            SELECT EXTRACT(HOUR FROM pickup_at)::int AS hour, count(*) AS trips
+            FROM trip
+            WHERE {COUNTED_TRIP} AND {IN_2026}
+            GROUP BY 1
+        )
+        SELECT h AS hour, COALESCE(t.trips, 0) AS trips,
+               COALESCE(t.trips, 0)::float / days.n_days AS trips_per_day
+        FROM generate_series(0, 23) AS h
+        CROSS JOIN days
+        LEFT JOIN trips AS t ON t.hour = h
+        ORDER BY h
+    """)
+    if df.empty or df["trips"].sum() == 0:
+        return pd.DataFrame(columns=cols)
+    df["hour"] = df["hour"].astype(int)
+    return df[cols].reset_index(drop=True)
+
+
+def trips_per_day_by_weekday(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q7: average counted trips a day for each weekday, January–September
+    2026: trips on the weekday ÷ the number of those weekdays in the period.
+
+    Columns: weekday_number (1 = Monday … 7 = Sunday), weekday (its name),
+    trips_per_day. 7 rows, Monday first. With no data, an empty table with
+    the same columns.
+    """
+    cols = ["weekday_number", "weekday", "trips_per_day"]
+    # ISODOW numbers Monday 1 to Sunday 7; names come from WEEKDAY_NAMES, not
+    # the server's locale.
+    df = read_sql(engine, f"""
+        WITH days AS (
+            SELECT EXTRACT(ISODOW FROM d)::int AS weekday_number, count(*) AS n_days
+            FROM {CALENDAR_DAYS_2026} AS d
+            GROUP BY 1
+        ), trips AS (
+            SELECT EXTRACT(ISODOW FROM pickup_at)::int AS weekday_number,
+                   count(*) AS trips
+            FROM trip
+            WHERE {COUNTED_TRIP} AND {IN_2026}
+            GROUP BY 1
+        )
+        SELECT days.weekday_number, COALESCE(t.trips, 0) AS trips,
+               COALESCE(t.trips, 0)::float / days.n_days AS trips_per_day
+        FROM days
+        LEFT JOIN trips AS t USING (weekday_number)
+        ORDER BY days.weekday_number
+    """)
+    if df.empty or df["trips"].sum() == 0:
+        return pd.DataFrame(columns=cols)
+    df["weekday_number"] = df["weekday_number"].astype(int)
+    df["weekday"] = df["weekday_number"].map(lambda n: WEEKDAY_NAMES[n - 1])
     return df[cols].reset_index(drop=True)
