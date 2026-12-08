@@ -325,4 +325,32 @@ def neighborhood_losses(
     neighborhood with no 2026 records counts 0 for 2026. Pass `borough` to
     rank one borough's neighborhoods only. With no data, an empty table.
     """
-    raise NotImplementedError("Issue #11")
+    cols = ["neighborhood", "borough", "trips_2023", "trips_2026", "trips_lost",
+            "revenue_2023", "revenue_2026", "revenue_lost"]
+    df = read_sql(engine, f"""
+        WITH by_zone AS (
+            SELECT z.zone_name AS neighborhood, z.borough,
+                   COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2023}) AS trips_2023,
+                   COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2026}) AS trips_2026,
+                   COALESCE(SUM({REVENUE}) FILTER (WHERE {IN_2023}), 0) AS revenue_2023,
+                   COALESCE(SUM({REVENUE}) FILTER (WHERE {IN_2026}), 0) AS revenue_2026
+            FROM trip t
+            JOIN zone z ON z.zone_id = t.pickup_zone_id
+            WHERE z.borough NOT IN ('N/A', 'Unknown')
+              AND (CAST(:borough AS text) IS NULL OR z.borough = :borough)
+              AND (({IN_2023}) OR ({IN_2026}))
+            GROUP BY z.zone_name, z.borough
+        )
+        SELECT *, trips_2026 - trips_2023 AS trips_lost,
+               revenue_2026 - revenue_2023 AS revenue_lost
+        FROM by_zone
+        ORDER BY trips_lost, neighborhood
+        LIMIT 10
+    """, {"borough": borough})
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    for col in ["trips_2023", "trips_2026", "trips_lost"]:
+        df[col] = df[col].astype(int)
+    for col in ["revenue_2023", "revenue_2026", "revenue_lost"]:
+        df[col] = df[col].astype(float)
+    return df[cols].reset_index(drop=True)
