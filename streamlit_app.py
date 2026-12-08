@@ -29,10 +29,12 @@ SCREENS = {
 charts.screen_selector_style()
 choice = st.sidebar.radio("Screen", list(SCREENS))
 
-# A cab drives by each time the viewer changes screen (not on first open).
+# Each time the viewer changes screen (not on first open), the new screen
+# opens at its top and a cab drives by.
 last = st.session_state.get("last_screen")
 if last is not None and last != choice:
     st.session_state["taxi_runs"] = st.session_state.get("taxi_runs", 0) + 1
+    charts.scroll_to_top(st.session_state["taxi_runs"])
     charts.taxi_drive_by(st.session_state["taxi_runs"])
 st.session_state["last_screen"] = choice
 

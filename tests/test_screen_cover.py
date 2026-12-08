@@ -81,3 +81,16 @@ def test_taxi_drives_by_only_when_the_screen_changes(app):
     assert taxis(app) == 1
     app.run()  # same screen again: no taxi
     assert taxis(app) == 0
+
+
+def scrolls(app: AppTest) -> int:
+    return sum("scrollTo" in h.proto.body for h in app.get("html"))
+
+
+def test_new_screen_opens_at_the_top_only_when_the_screen_changes(app):
+    assert scrolls(app) == 0  # first open: nothing to do
+    app.sidebar.radio[0].set_value("Neighborhoods").run()
+    assert not app.exception
+    assert scrolls(app) == 1
+    app.run()  # same screen (as after a filter): the page stays where it is
+    assert scrolls(app) == 0

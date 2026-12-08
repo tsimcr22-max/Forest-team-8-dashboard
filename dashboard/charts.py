@@ -238,7 +238,7 @@ def screen_selector_style():
         text-overflow: clip !important; overflow-wrap: anywhere;
     }}
     [data-testid="stMetricLabel"] p {{ font-size: 0.95rem; line-height: 1.3; }}
-    [data-testid="stMetricValue"] {{ font-size: 2rem; line-height: 1.15; }}
+    [data-testid="stMetricValue"] {{ font-size: 1.75rem; line-height: 1.15; }}
     /* Headlines wrap cleanly and keep a little air under them */
     [data-testid="stMainBlockContainer"] h1 {{ line-height: 1.15; overflow-wrap: break-word; }}
     [data-testid="stMainBlockContainer"] h3 {{ line-height: 1.3; overflow-wrap: break-word;
@@ -488,3 +488,23 @@ def finding_card(title: str, sections: list[tuple[str, list[str]]], tone: str = 
             <div style="font-size: 1.2rem; font-weight: 700; line-height: 1.3;">{html.escape(title)}</div>{body}</div>""",
         unsafe_allow_html=True,
     )
+
+
+def scroll_to_top(run: int) -> None:
+    """Take the viewer to the top of the page, once, when they change screen.
+
+    Streamlit keeps the scroll position between screens; this short script
+    puts it back to the top. run: changes on every screen change, so the
+    script runs again each time.
+    """
+    # The script is fixed text (only `run`, a whole number, goes in), never
+    # anything a viewer typed, so it is safe to let it run.
+    st.html(f"""<script data-run="{int(run)}">
+    (function () {{
+        const places = [document.querySelector('[data-testid="stMain"]'),
+                        document.querySelector('[data-testid="stAppViewContainer"]'),
+                        document.scrollingElement];
+        for (const place of places) {{ if (place) place.scrollTo({{ top: 0, behavior: "instant" }}); }}
+        window.scrollTo(0, 0);
+    }})();
+    </script>""", unsafe_allow_javascript=True)
