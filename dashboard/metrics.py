@@ -231,6 +231,31 @@ def neighborhood_revenue_per_mile(
 
 
 # ---------------------------------------------------------------------------
+# Neighborhoods whose revenue held up best (Q4)
+# ---------------------------------------------------------------------------
+
+# How many neighborhoods the held-up list shows.
+HELD_UP_TOP = 10
+
+
+def neighborhood_revenue_held_up(
+    engine: sqlalchemy.Engine, borough: str | None = None
+) -> pd.DataFrame:
+    """Q4: the 10 qualifying pickup neighborhoods whose revenue held up best,
+    January–September 2026 against January–September 2023.
+
+    Revenue follows the shared rule (Myle estimate included, all records).
+    Change = (2026 revenue ÷ 2023 revenue − 1) × 100, highest first.
+
+    Columns: neighborhood, borough, trips_2023, revenue_2023, revenue_2026,
+    change_pct. Up to 10 rows. Pass `borough` to keep one borough's
+    neighborhoods; the 1,000-trip minimum does not change with it.
+    With no data, an empty table with the same columns.
+    """
+    raise NotImplementedError("Issue #12")
+
+
+# ---------------------------------------------------------------------------
 # Lower Manhattan against elsewhere (Q9)
 # ---------------------------------------------------------------------------
 
