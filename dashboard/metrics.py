@@ -188,6 +188,18 @@ def company_revenue_per_mile(engine: sqlalchemy.Engine) -> float:
     return float("nan") if value is None or pd.isna(value) else float(value)
 
 
+def _flag_against_company(
+    engine: sqlalchemy.Engine, df: pd.DataFrame, cols: list[str]
+) -> pd.DataFrame:
+    """Add the company figure and flag each row 15% or more below it
+    (not worth the effort). Shared by the Neighborhoods and Hours screens."""
+    company = company_revenue_per_mile(engine)
+    df["revenue_per_mile"] = df["revenue_per_mile"].astype(float)
+    df["company_revenue_per_mile"] = company
+    df["not_worth_the_effort"] = df["revenue_per_mile"] <= NOT_WORTH_CUTOFF * company
+    return df[cols].reset_index(drop=True)
+
+
 def neighborhood_revenue_per_mile(
     engine: sqlalchemy.Engine, borough: str | None = None
 ) -> pd.DataFrame:
@@ -223,11 +235,7 @@ def neighborhood_revenue_per_mile(
     """, {"borough": borough})
     if df.empty:
         return pd.DataFrame(columns=cols)
-    company = company_revenue_per_mile(engine)
-    df["revenue_per_mile"] = df["revenue_per_mile"].astype(float)
-    df["company_revenue_per_mile"] = company
-    df["not_worth_the_effort"] = df["revenue_per_mile"] <= NOT_WORTH_CUTOFF * company
-    return df[cols].reset_index(drop=True)
+    return _flag_against_company(engine, df, cols)
 
 
 def hour_revenue_per_mile(engine: sqlalchemy.Engine) -> pd.DataFrame:
@@ -250,11 +258,7 @@ def hour_revenue_per_mile(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """)
     if df.empty:
         return pd.DataFrame(columns=cols)
-    company = company_revenue_per_mile(engine)
-    df["revenue_per_mile"] = df["revenue_per_mile"].astype(float)
-    df["company_revenue_per_mile"] = company
-    df["not_worth_the_effort"] = df["revenue_per_mile"] <= NOT_WORTH_CUTOFF * company
-    return df[cols].reset_index(drop=True)
+    return _flag_against_company(engine, df, cols)
 
 
 # ---------------------------------------------------------------------------
