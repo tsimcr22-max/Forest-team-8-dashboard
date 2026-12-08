@@ -329,6 +329,8 @@ def neighborhood_losses(
             "revenue_2023", "revenue_2026", "revenue_lost"]
     df = read_sql(engine, f"""
         WITH by_zone AS (
+            -- Trips count counted trips only; revenue sums every record
+            -- (refunds included), as the spec defines each.
             SELECT z.zone_name AS neighborhood, z.borough,
                    COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2023}) AS trips_2023,
                    COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2026}) AS trips_2026,
