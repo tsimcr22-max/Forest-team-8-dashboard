@@ -74,8 +74,8 @@ def show_monthly(monthly: pd.DataFrame, pace: pd.Series) -> None:
     charts.headline(f"The decline is {pace['label']}: {percent(pace['latest_avg_pct'])} lately "
                     f"against {percent(pace['prior_avg_pct'])} before",
                     "Change in counted trips from the same month a year earlier, January 2024 to "
-                    "September 2026. Lately is the average for July–September 2026; before is "
-                    "April–June 2026.")
+                    "September 2026. Below 0% means fewer trips than a year earlier. Lately is "
+                    "the average for July–September 2026; before is April–June 2026.")
     line = pd.DataFrame({
         "Month": pd.to_datetime(monthly[["year", "month"]].assign(day=1)),
         "Change": monthly["change_pct"] / 100,
