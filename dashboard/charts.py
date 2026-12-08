@@ -14,6 +14,7 @@ fraction such as 0.123), "points" (-5.4 points, a difference between two
 percentages, given in points).
 """
 
+import base64
 import html
 import json
 from pathlib import Path
@@ -374,28 +375,9 @@ def brief_card(title: str, text: str) -> None:
 TAXI_YELLOW = "#F7B500"
 
 
-def taxi_drive_by(run: int) -> None:
-    """A yellow cab drives across the top of the page, once, then is gone.
-
-    run: a number that changes on every screen change, so the page redraws
-    the cab and its drive plays again. It is decoration only: it carries no
-    data, never covers a click, and stays still for viewers who ask their
-    computer for less motion.
-    """
-    st.html(f"""<style>
-    @keyframes taxi-drive-{run} {{
-        0%   {{ transform: translateX(-180px); opacity: 1; }}
-        85%  {{ opacity: 1; }}
-        100% {{ transform: translateX(calc(100vw + 40px)); opacity: 0; }}
-    }}
-    .taxi-{run} {{
-        position: fixed; top: 3.6rem; left: 0; z-index: 999990;
-        pointer-events: none; animation: taxi-drive-{run} 1.4s ease-in-out forwards;
-    }}
-    @media (prefers-reduced-motion: reduce) {{ .taxi-{run} {{ display: none; }} }}
-    </style>
-    <div class="taxi-{run}" data-testid="taxi-drive-by" aria-hidden="true">
-      <svg width="150" height="62" viewBox="0 0 150 62" xmlns="http://www.w3.org/2000/svg">
+def _taxi_picture() -> str:
+    """The cab, drawn as an SVG and packed into an image (st.html removes bare SVG)."""
+    svg = f"""<svg width="150" height="62" viewBox="0 0 150 62" xmlns="http://www.w3.org/2000/svg">
         <rect x="0" y="40" width="30" height="3" rx="1.5" fill="#CBD2D9"/>
         <rect x="-10" y="48" width="22" height="3" rx="1.5" fill="#CBD2D9"/>
         <rect x="62" y="6" width="26" height="9" rx="2" fill="{TEXT}"/>
@@ -408,5 +390,32 @@ def taxi_drive_by(run: int) -> None:
         <rect x="132" y="30" width="5" height="5" rx="1" fill="#FFF3C4"/>
         <circle cx="52" cy="49" r="8" fill="{TEXT}"/><circle cx="52" cy="49" r="3" fill="#B4BAC1"/>
         <circle cx="112" cy="49" r="8" fill="{TEXT}"/><circle cx="112" cy="49" r="3" fill="#B4BAC1"/>
-      </svg>
+      </svg>"""
+    return base64.b64encode(svg.encode("utf-8")).decode("ascii")
+
+
+def taxi_drive_by(run: int) -> None:
+    """A yellow cab drives across the top of the page, once, then is gone.
+
+    run: a number that changes on every screen change, so the page redraws
+    the cab and its drive plays again. It is decoration only: it carries no
+    data, never covers a click, and stays still for viewers who ask their
+    computer for less motion.
+    """
+    # The motion goes in its own style block (a block with only styles is kept
+    # as written); the cab carries its placement on itself, so a cleaned-up
+    # copy of the page still draws it.
+    st.html("""<style>
+    @keyframes taxi-drive {
+        0%   { transform: translateX(-180px); opacity: 1; }
+        85%  { opacity: 1; }
+        100% { transform: translateX(calc(100vw + 40px)); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .taxi-drive-by { display: none !important; } }
+    </style>""")
+    st.html(f"""
+    <div class="taxi-drive-by" id="taxi-{run}" aria-hidden="true"
+         style="position: fixed; top: 4rem; left: 0; z-index: 999990; pointer-events: none;
+                transform: translateX(-180px); animation: taxi-drive 1.4s ease-in-out forwards;">
+      <img src="data:image/svg+xml;base64,{_taxi_picture()}" width="150" height="62" alt="">
     </div>""")

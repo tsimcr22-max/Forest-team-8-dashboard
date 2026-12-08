@@ -71,7 +71,7 @@ def test_cover_number_reconciles(app, engine):
 
 
 def taxis(app: AppTest) -> int:
-    return sum("taxi-drive-by" in h.proto.body for h in app.get("html"))
+    return sum("taxi-drive-by\"" in h.proto.body for h in app.get("html"))
 
 
 def test_taxi_drives_by_only_when_the_screen_changes(app):
