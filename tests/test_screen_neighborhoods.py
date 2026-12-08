@@ -130,3 +130,87 @@ def test_myle_estimate_label_on_screen(app):
     """spec.md: every screen showing revenue carries this label, word for word."""
     open_neighborhoods(app)
     assert MYLE_LABEL in captions(app)
+
+
+# ---------------------------------------------------------------------------
+# Issue #22: the borough map narrows the three lists (AC-8)
+# ---------------------------------------------------------------------------
+
+def choose_borough(app: AppTest, borough: str) -> None:
+    """Click a borough on the map. The test browser cannot draw the map, so this
+    hands the screen what a click sends it."""
+    assert "Click a borough" in captions(app), "The borough map is not on screen"
+    app.session_state["borough_map"] = {"borough": borough}
+    app.run()
+    assert not app.exception
+    assert f"Showing {borough}." in captions(app)
+
+
+def notes(app: AppTest) -> str:
+    return "\n".join(i.value for i in app.info)
+
+
+def test_ac8_queens_filter(app, engine):
+    open_neighborhoods(app)
+    choose_borough(app, "Queens")
+    trips_lost, revenue_lost, held_up = bar_charts(app)
+
+    losses = _losses_top10(engine, "Queens")
+    assert losses[0][:2] == ("Forest Hills", -12_867)
+    assert trips_lost == {name: -trips for name, trips, _ in losses}
+    assert revenue_lost == pytest.approx({name: -rev for name, _, rev in losses}, abs=0.01)
+    assert "-12,867" in tile_values(app)
+    assert "Forest Hills lost the most trips in Queens" in headlines(app)
+
+    expected = _held_up(engine, "Queens")
+    assert (expected[0][0], round(expected[0][2], 1)) == ("Jamaica", -5.0)
+    assert list(held_up) == [name for name, _, _ in expected]  # best first
+    assert held_up == pytest.approx({name: pct / 100 for name, _, pct in expected})
+    assert "Jamaica held up best: revenue -5.0%" in headlines(app)
+
+    # None flagged, the screen says so, and the company figure does not move.
+    company = _company(engine)
+    assert not [rpm for rpm in _by_zone(engine, "Queens").values() if rpm <= 0.85 * company]
+    assert len(app.dataframe) == 0
+    assert "No neighborhoods in Queens are flagged" in notes(app)
+    assert f"${company:.2f}" == "$6.12"
+    assert "$6.12" in tile_values(app)
+
+
+def test_ac8_show_all_boroughs_resets_the_screen(app):
+    open_neighborhoods(app)
+    before = bar_charts(app), tile_values(app), headlines(app)
+    choose_borough(app, "Queens")
+    assert (bar_charts(app), tile_values(app), headlines(app)) != before
+    app.button(key="show_all_boroughs").click().run()
+    assert not app.exception
+    assert (bar_charts(app), tile_values(app), headlines(app)) == before
+
+
+def test_borough_without_qualifying_neighborhoods_still_shows_losses(app, engine):
+    """No Staten Island neighborhood had 1,000 trips in 2023, so questions 4 and 5
+    have no answer there; question 3 does, and the company figure still shows."""
+    open_neighborhoods(app)
+    choose_borough(app, "Staten Island")
+    assert not _held_up(engine, "Staten Island")
+
+    # Only neighborhoods that lost trips: some there were level or gained one.
+    lost = {name: -trips for name, trips, _ in _losses_top10(engine, "Staten Island") if trips < 0}
+    assert len(lost) == 5
+    charts = bar_charts(app)
+    assert len(charts) == 2
+    assert charts[0] == lost
+    assert "at least 1,000 trips" in notes(app)
+    assert "$6.12" in tile_values(app)
+
+
+def test_bronx_names_both_tied_neighborhoods_and_explains_the_gain(app, engine):
+    """Two Bronx neighborhoods lost the same number of trips, and one of them
+    gained revenue, so its bar runs the other way."""
+    open_neighborhoods(app)
+    choose_borough(app, "Bronx")
+    losses = {name: (trips, rev) for name, trips, rev in _losses_top10(engine, "Bronx")}
+    assert losses["Melrose South"][0] == losses["West Concourse"][0] == -551
+    assert losses["West Concourse"][1] > 0
+    assert "Melrose South and West Concourse lost the most trips in the Bronx" in headlines(app)
+    assert "A negative revenue figure is a gain." in captions(app)

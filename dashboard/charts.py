@@ -86,19 +86,20 @@ def ranked_bar(
     label: str,
     value: str,
     kind: str = "money",
-    highlight: str | None = None,
+    highlight: str | list[str] | None = None,
     top: int = 10,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
-    The highlighted item (the largest, unless named) gets the accent color;
+    The highlighted item (the largest, unless named; a list for a tie) gets the accent color;
     the rest stay neutral. Each bar carries its value, so the chart needs no
     axis numbers or gridlines. When some percentages are negative, gains carry
     a plus, and the chart leaves room on the left for the labels.
     """
     data = df.nlargest(top, value)
     focus = highlight if highlight is not None else data.iloc[0][label]
-    colors = [ACCENT if item == focus else NEUTRAL for item in data[label]]
+    focus = [focus] if isinstance(focus, str) else list(focus)
+    colors = [ACCENT if item in focus else NEUTRAL for item in data[label]]
     d3 = _D3[_kind(kind, data[value].abs().max())]
     low, high = min(0, data[value].min()), max(0, data[value].max())
     if low < 0 and kind == "percent":
@@ -114,7 +115,8 @@ def ranked_bar(
     fig.update_yaxes(categoryorder="total ascending", title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
     if low < 0:
-        pad = 0.12 * (high - low)
+        # Dollar and count labels run longer than percentages.
+        pad = (0.12 if kind == "percent" else 0.3) * (high - low)
         fig.update_xaxes(range=[low - pad, high + (pad if high > 0 else 0)])
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
