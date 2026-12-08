@@ -252,7 +252,34 @@ def neighborhood_revenue_held_up(
     neighborhoods; the 1,000-trip minimum does not change with it.
     With no data, an empty table with the same columns.
     """
-    raise NotImplementedError("Issue #12")
+    cols = ["neighborhood", "borough", "trips_2023", "revenue_2023",
+            "revenue_2026", "change_pct"]
+    df = read_sql(engine, f"""
+        WITH per_zone AS (
+            SELECT z.zone_name AS neighborhood, z.borough,
+                   COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2023}) AS trips_2023,
+                   SUM({REVENUE}) FILTER (WHERE {IN_2023}) AS revenue_2023,
+                   SUM({REVENUE}) FILTER (WHERE {IN_2026}) AS revenue_2026
+            FROM trip t
+            JOIN zone z ON z.zone_id = t.pickup_zone_id
+            WHERE z.borough NOT IN ('N/A', 'Unknown')
+              AND (CAST(:borough AS text) IS NULL OR z.borough = :borough)
+              AND (({IN_2023}) OR ({IN_2026}))
+            GROUP BY z.zone_name, z.borough
+        )
+        SELECT neighborhood, borough, trips_2023, revenue_2023, revenue_2026,
+               (revenue_2026 / revenue_2023 - 1) * 100 AS change_pct
+        FROM per_zone
+        WHERE trips_2023 >= {MIN_TRIPS_2023}
+        ORDER BY change_pct DESC
+        LIMIT {HELD_UP_TOP}
+    """, {"borough": borough})
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    df["trips_2023"] = df["trips_2023"].astype(int)
+    for col in ("revenue_2023", "revenue_2026", "change_pct"):
+        df[col] = df[col].astype(float)
+    return df[cols].reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
