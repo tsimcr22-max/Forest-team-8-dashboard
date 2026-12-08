@@ -363,6 +363,38 @@ def fee_verdict(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return out[cols].reset_index(drop=True)
 
 
+# The years Q10 compares: before the fee, and the latest year.
+SHARE_YEARS = (2024, 2026)
+
+
+def lower_manhattan_share(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q10: how much of the business ends in lower Manhattan, January–September
+    of 2024 and 2026.
+
+    Columns: year, trips_share_pct (counted trips), revenue_share_pct (all
+    records, Myle estimate included). With no data, an empty table.
+    """
+    cols = ["year", "trips_share_pct", "revenue_share_pct"]
+    years = ", ".join(str(y) for y in SHARE_YEARS)
+    df = read_sql(engine, f"""
+        SELECT EXTRACT(YEAR FROM pickup_at)::int AS year,
+               100.0 * COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_LOWER_MANHATTAN})
+                   / NULLIF(COUNT(*) FILTER (WHERE {COUNTED_TRIP}), 0) AS trips_share_pct,
+               100.0 * SUM({REVENUE}) FILTER (WHERE {IN_LOWER_MANHATTAN})
+                   / NULLIF(SUM({REVENUE}), 0) AS revenue_share_pct
+        FROM trip
+        WHERE {JAN_SEP} AND EXTRACT(YEAR FROM pickup_at) IN ({years})
+        GROUP BY 1
+        ORDER BY 1
+    """)
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    df[["trips_share_pct", "revenue_share_pct"]] = (
+        df[["trips_share_pct", "revenue_share_pct"]].astype(float)
+    )
+    return df[cols].reset_index(drop=True)
+
+
 # ---------------------------------------------------------------------------
 # Average trips per day by hour and by weekday (Q6, Q7)
 # ---------------------------------------------------------------------------

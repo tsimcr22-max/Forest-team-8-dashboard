@@ -80,3 +80,45 @@ def test_ac14_gap_and_verdict(engine):
 )
 def test_verdict_boundaries(gap, verdict):
     assert metrics.verdict_for_gap(gap) == verdict
+
+
+# ---------------------------------------------------------------------------
+# Issue #17: lower Manhattan's share of trips and revenue (AC-13)
+# ---------------------------------------------------------------------------
+
+# Revenue typed out again from spec.md: fare plus extra; for Myle (vendor 6),
+# total minus tips, tolls, taxes and surcharges. Empty values count as 0.
+_REVENUE = """CASE WHEN vendor_id = 6 THEN
+    coalesce(total_amount, 0) - coalesce(tip_amount, 0) - coalesce(tolls_amount, 0)
+    - coalesce(mta_tax, 0) - coalesce(improvement_surcharge, 0)
+    - coalesce(congestion_surcharge, 0) - coalesce(cbd_congestion_fee, 0)
+  ELSE coalesce(fare_amount, 0) + coalesce(extra, 0) END"""
+
+
+def _share(engine, year: int, what: str) -> float:
+    """Independent answer: lower Manhattan's share, Jan-Sep of `year`.
+
+    Trips: counted trips. Revenue: all records, Myle estimate included.
+    """
+    in_list = ", ".join(str(z) for z in LOWER_MANHATTAN)
+    if what == "trips":
+        value, where = "1", "total_amount > 0 AND "
+    else:
+        value, where = _REVENUE, ""
+    return scalar(
+        engine,
+        f"SELECT 100.0 * sum(CASE WHEN dropoff_zone_id IN ({in_list}) THEN {value} ELSE 0 END)"
+        f" / sum({value}) FROM trip WHERE {where}"
+        "pickup_at >= make_date(:y, 1, 1) AND pickup_at < make_date(:y, 10, 1)",
+        {"y": year},
+    )
+
+
+def test_ac13_shares_reconcile(engine):
+    df = metrics.lower_manhattan_share(engine).set_index("year")
+    assert list(df.index) == [2024, 2026]
+    assert {y: round(df.loc[y, "trips_share_pct"], 1) for y in df.index} == {2024: 9.0, 2026: 8.5}
+    assert {y: round(df.loc[y, "revenue_share_pct"], 1) for y in df.index} == {2024: 14.8, 2026: 14.2}
+    for y in (2024, 2026):
+        assert df.loc[y, "trips_share_pct"] == pytest.approx(float(_share(engine, y, "trips")))
+        assert df.loc[y, "revenue_share_pct"] == pytest.approx(float(_share(engine, y, "revenue")))
