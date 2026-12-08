@@ -34,6 +34,7 @@ def hour_label(hour: int) -> str:
     return f"{hour % 12 or 12} {'a.m.' if hour < 12 else 'p.m.'}"
 
 
+
 def show() -> None:
     """Draw the screen as design.md draws it: four number tiles, trips a day
     by hour (line, 5 p.m. labeled), trips a day by weekday (ranked bars), and
@@ -43,22 +44,27 @@ def show() -> None:
     if by_hour.empty or by_weekday.empty or revenue.empty:
         charts.nothing_to_show(note="No trips found for January to September 2026.")
         return
-    show_summary(by_hour, by_weekday, revenue)
-    show_hours(by_hour)
-    show_weekdays(by_weekday)
-    show_flagged(revenue)
-
-
-def show_summary(by_hour: pd.DataFrame, by_weekday: pd.DataFrame,
-                 revenue: pd.DataFrame) -> None:
-    """The screen's main message and its four number tiles."""
+    # Each answer is found once here, so the tiles and the charts never disagree.
     peak = by_hour.loc[by_hour["trips_per_day"].idxmax()]
     busiest = by_weekday.loc[by_weekday["trips_per_day"].idxmax()]
     quietest = by_weekday.loc[by_weekday["trips_per_day"].idxmin()]
     flagged = revenue[revenue["not_worth_the_effort"]]
     company = revenue["company_revenue_per_mile"].iloc[0]
-    low_hours = " and ".join(hour_label(h) for h in flagged["hour"])
-    ending = f"{low_hours} earn too little" if len(flagged) else "no hour earns too little"
+    show_summary(peak, busiest, quietest, flagged, company)
+    show_hours(by_hour, peak)
+    show_weekdays(by_weekday, busiest, quietest)
+    show_flagged(flagged, company)
+
+
+def hour_list(flagged: pd.DataFrame) -> str:
+    """The flagged hours as words: "5 a.m. and 6 a.m."."""
+    return " and ".join(hour_label(h) for h in flagged["hour"])
+
+
+def show_summary(peak: pd.Series, busiest: pd.Series, quietest: pd.Series,
+                 flagged: pd.DataFrame, company: float) -> None:
+    """The screen's main message and its four number tiles."""
+    ending = f"{hour_list(flagged)} earn too little" if len(flagged) else "no hour earns too little"
     charts.headline(f"The {hour_label(peak['hour'])} hour and {busiest['weekday']}s are "
                     f"busiest; {ending}.")
     charts.kpi_row([
@@ -74,13 +80,13 @@ def show_summary(by_hour: pd.DataFrame, by_weekday: pd.DataFrame,
     ])
 
 
-def show_hours(by_hour: pd.DataFrame) -> None:
+def show_hours(by_hour: pd.DataFrame, peak: pd.Series) -> None:
     """Question 6: trips a day by pickup hour, the peak written on the line."""
-    peak = by_hour.loc[by_hour["trips_per_day"].idxmax()]
     charts.headline(f"Trips peak at {hour_label(peak['hour'])}, "
                     f"{charts.fmt(peak['trips_per_day'], 'rate')} a day",
                     f"Average counted trips per day by pickup hour, {PERIOD}.")
     fig = charts.trend_line(by_hour, "hour", "trips_per_day", kind="rate", label="peak")
+    # The line runs on hour numbers 0-23; hover and axis say them as clock hours.
     labels = [hour_label(h) for h in by_hour["hour"]]
     fig.update_traces(customdata=labels,
                       hovertemplate="%{customdata}: %{y:,.1f} trips a day<extra></extra>")
@@ -90,10 +96,8 @@ def show_hours(by_hour: pd.DataFrame) -> None:
     charts.show(fig)
 
 
-def show_weekdays(by_weekday: pd.DataFrame) -> None:
+def show_weekdays(by_weekday: pd.DataFrame, busiest: pd.Series, quietest: pd.Series) -> None:
     """Question 7: trips a day by weekday, ranked, the busiest in the accent."""
-    busiest = by_weekday.loc[by_weekday["trips_per_day"].idxmax()]
-    quietest = by_weekday.loc[by_weekday["trips_per_day"].idxmin()]
     charts.headline(f"{busiest['weekday']} is busiest at "
                     f"{charts.fmt(busiest['trips_per_day'], 'rate')} trips a day; "
                     f"{quietest['weekday']} quietest",
@@ -101,12 +105,9 @@ def show_weekdays(by_weekday: pd.DataFrame) -> None:
     charts.show(charts.ranked_bar(by_weekday, "weekday", "trips_per_day", kind="rate"))
 
 
-def show_flagged(revenue: pd.DataFrame) -> None:
+def show_flagged(flagged: pd.DataFrame, company: float) -> None:
     """Question 8: only the hours 15% or more below the company's revenue per mile."""
-    company = revenue["company_revenue_per_mile"].iloc[0]
-    flagged = revenue[revenue["not_worth_the_effort"]]
-    hours = " and ".join(hour_label(h) for h in flagged["hour"])
-    story = f"Only {hours} earn" if len(flagged) else "No hour earns"
+    story = f"Only {hour_list(flagged)} earn" if len(flagged) else "No hour earns"
     charts.headline(f"{story} 15%+ below the company's {charts.fmt(company, 'money')} a mile",
                     f"Revenue per mile by pickup hour, distance records, {PERIOD}. {MYLE_NOTE}")
     if flagged.empty:
