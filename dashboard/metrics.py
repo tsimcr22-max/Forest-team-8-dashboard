@@ -245,6 +245,8 @@ def hour_revenue_per_mile(engine: sqlalchemy.Engine) -> pd.DataFrame:
     Distance records only. Columns: hour (0 = midnight, 17 = 5 p.m.),
     revenue_per_mile, company_revenue_per_mile, not_worth_the_effort.
     One row per hour, ordered by hour. With no data, an empty table.
+    An hour with no distance records has no row, so a screen should not
+    assume exactly 24 rows (the real data has all 24).
     """
     cols = ["hour", "revenue_per_mile", "company_revenue_per_mile",
             "not_worth_the_effort"]
