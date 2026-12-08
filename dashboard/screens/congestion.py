@@ -6,6 +6,9 @@ import streamlit as st
 
 from dashboard import charts, db, metrics
 
+# spec.md: every screen showing revenue carries this label, word for word.
+MYLE_LABEL = "Includes Myle revenue estimate from 2025 onward; earlier years exclude Myle."
+
 
 # Each loader is cached for ten minutes: every viewer shares one answer.
 @st.cache_data(ttl=600)
@@ -110,7 +113,7 @@ def show_shares(shares: pd.DataFrame | None) -> None:
     revenue = shares.loc[after, "revenue_share_pct"]
     charts.headline(f"{percent(revenue)} of revenue is at stake in lower Manhattan",
                     "Share of trips and revenue ending in lower Manhattan, "
-                    "January–September; part of revenue estimated.")
+                    "January–September; part of revenue estimated. " + MYLE_LABEL)
     bars = pd.DataFrame([
         {"Share": f"{what} {year}", "Value": shares.loc[year, column] / 100}
         for what, column in (("Trips", "trips_share_pct"), ("Revenue", "revenue_share_pct"))

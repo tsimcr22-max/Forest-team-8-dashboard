@@ -163,3 +163,11 @@ def test_missing_share_year_shows_no_data_not_error(app, monkeypatch):
     app.run()
     assert not app.exception, app.exception[0].message if app.exception else ""
     assert "no data" in (words_on_screen(app) + " ".join(tile_values(app))).lower()
+
+
+def test_myle_revenue_label_on_screen(app):
+    """Review finding on #41: spec.md asks every revenue screen for the Myle label,
+    because the 2024 revenue share excludes Myle and the 2026 share includes it."""
+    assert_congestion_is_open(app)
+    label = "Includes Myle revenue estimate from 2025 onward; earlier years exclude Myle."
+    assert label in words_on_screen(app)
