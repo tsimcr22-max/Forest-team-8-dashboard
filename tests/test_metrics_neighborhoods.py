@@ -88,6 +88,83 @@ def test_borough_filter_keeps_company_figure(engine):
 
 
 # ---------------------------------------------------------------------------
+# Issue #11: neighborhoods that lost the most trips and revenue (Q3, AC-5)
+# ---------------------------------------------------------------------------
+
+# Independent SQL: every named pickup zone's counted trips and revenue in
+# January-September 2023 and 2026, in one pass with FILTER, written out in
+# full rather than built from metrics.py.
+LOSSES_INDEPENDENT = """
+SELECT z.zone_name,
+       count(*) FILTER (WHERE t.total_amount > 0
+                          AND t.pickup_at >= '2023-01-01' AND t.pickup_at < '2023-10-01') AS trips_2023,
+       count(*) FILTER (WHERE t.total_amount > 0
+                          AND t.pickup_at >= '2026-01-01' AND t.pickup_at < '2026-10-01') AS trips_2026,
+       coalesce(sum(CASE WHEN t.vendor_id = 6
+                THEN coalesce(t.total_amount,0) - coalesce(t.tip_amount,0)
+                     - coalesce(t.tolls_amount,0) - coalesce(t.mta_tax,0)
+                     - coalesce(t.improvement_surcharge,0)
+                     - coalesce(t.congestion_surcharge,0) - coalesce(t.cbd_congestion_fee,0)
+                ELSE coalesce(t.fare_amount,0) + coalesce(t.extra,0) END)
+           FILTER (WHERE t.pickup_at >= '2023-01-01' AND t.pickup_at < '2023-10-01'), 0) AS rev_2023,
+       coalesce(sum(CASE WHEN t.vendor_id = 6
+                THEN coalesce(t.total_amount,0) - coalesce(t.tip_amount,0)
+                     - coalesce(t.tolls_amount,0) - coalesce(t.mta_tax,0)
+                     - coalesce(t.improvement_surcharge,0)
+                     - coalesce(t.congestion_surcharge,0) - coalesce(t.cbd_congestion_fee,0)
+                ELSE coalesce(t.fare_amount,0) + coalesce(t.extra,0) END)
+           FILTER (WHERE t.pickup_at >= '2026-01-01' AND t.pickup_at < '2026-10-01'), 0) AS rev_2026
+FROM trip t
+JOIN zone z ON z.zone_id = t.pickup_zone_id
+WHERE z.borough NOT IN ('N/A', 'Unknown')
+  AND (CAST(:b AS text) IS NULL OR z.borough = :b)
+  AND ((t.pickup_at >= '2023-01-01' AND t.pickup_at < '2023-10-01')
+       OR (t.pickup_at >= '2026-01-01' AND t.pickup_at < '2026-10-01'))
+GROUP BY z.zone_name
+"""
+
+
+def _losses_top10(engine, borough=None) -> list[tuple]:
+    """(name, trips lost, revenue lost) for the 10 that lost the most trips."""
+    from sqlalchemy import text
+
+    with engine.connect() as conn:
+        rows = conn.execute(text(LOSSES_INDEPENDENT), {"b": borough}).all()
+    out = [(name, int(t26) - int(t23), float(r26) - float(r23))
+           for name, t23, t26, r23, r26 in rows]
+    out.sort(key=lambda r: (r[1], r[0]))
+    return out[:10]
+
+
+def test_ac5_losses_reconcile(engine):
+    df = metrics.neighborhood_losses(engine)
+
+    # AC-5: "All boroughs" shows 10 neighborhoods, East Harlem South first.
+    assert len(df) == 10
+    first = df.iloc[0]
+    assert first["neighborhood"] == "East Harlem South"
+    assert int(first["trips_lost"]) == -27_035
+    assert round(float(first["revenue_lost"])) == -396_384
+
+    # Every row, in order, against the independent answer.
+    expected = _losses_top10(engine)
+    assert list(df["neighborhood"]) == [name for name, _, _ in expected]
+    for row, (_, trips_lost, revenue_lost) in zip(df.itertuples(), expected):
+        assert int(row.trips_lost) == trips_lost
+        assert row.trips_lost == row.trips_2026 - row.trips_2023
+        assert float(row.revenue_lost) == pytest.approx(revenue_lost, abs=0.01)
+        assert row.revenue_lost == pytest.approx(row.revenue_2026 - row.revenue_2023)
+
+
+def test_losses_borough_filter_ranks_within_borough(engine):
+    brooklyn = metrics.neighborhood_losses(engine, borough="Brooklyn")
+    assert 0 < len(brooklyn) <= 10
+    assert (brooklyn["borough"] == "Brooklyn").all()
+    expected = _losses_top10(engine, "Brooklyn")
+    assert list(brooklyn["neighborhood"]) == [name for name, _, _ in expected]
+
+
+# ---------------------------------------------------------------------------
 # Issue #12: neighborhoods whose revenue held up best (Q4)
 # ---------------------------------------------------------------------------
 

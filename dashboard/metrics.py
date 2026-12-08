@@ -364,6 +364,58 @@ def fee_verdict(engine: sqlalchemy.Engine) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
+# Neighborhoods that lost the most (Q3)
+# ---------------------------------------------------------------------------
+
+def neighborhood_losses(
+    engine: sqlalchemy.Engine, borough: str | None = None
+) -> pd.DataFrame:
+    """Q3: the 10 named pickup neighborhoods that lost the most counted trips,
+    January–September 2026 against January–September 2023, with the revenue
+    each lost.
+
+    Columns: neighborhood, borough, trips_2023, trips_2026, trips_lost,
+    revenue_2023, revenue_2026, revenue_lost. "Lost" is 2026 minus 2023, so a
+    loss is negative. Trips use counted trips; revenue uses all records, with
+    the Myle estimate. Most trips lost first (ties by neighborhood name). A
+    neighborhood with no 2026 records counts 0 for 2026. Pass `borough` to
+    rank one borough's neighborhoods only. With no data, an empty table.
+    """
+    cols = ["neighborhood", "borough", "trips_2023", "trips_2026", "trips_lost",
+            "revenue_2023", "revenue_2026", "revenue_lost"]
+    df = read_sql(engine, f"""
+        WITH by_zone AS (
+            -- Trips count counted trips only; revenue sums every record
+            -- (refunds included), as the spec defines each.
+            SELECT z.zone_name AS neighborhood, z.borough,
+                   COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2023}) AS trips_2023,
+                   COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2026}) AS trips_2026,
+                   COALESCE(SUM({REVENUE}) FILTER (WHERE {IN_2023}), 0) AS revenue_2023,
+                   COALESCE(SUM({REVENUE}) FILTER (WHERE {IN_2026}), 0) AS revenue_2026
+            FROM trip t
+            JOIN zone z ON z.zone_id = t.pickup_zone_id
+            WHERE z.borough NOT IN ('N/A', 'Unknown')
+              AND (CAST(:borough AS text) IS NULL OR z.borough = :borough)
+              AND (({IN_2023}) OR ({IN_2026}))
+            GROUP BY z.zone_name, z.borough
+        )
+        SELECT neighborhood, borough,
+               trips_2023, trips_2026, trips_2026 - trips_2023 AS trips_lost,
+               revenue_2023, revenue_2026, revenue_2026 - revenue_2023 AS revenue_lost
+        FROM by_zone
+        ORDER BY trips_lost, neighborhood
+        LIMIT 10
+    """, {"borough": borough})
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    for col in ["trips_2023", "trips_2026", "trips_lost"]:
+        df[col] = df[col].astype(int)
+    for col in ["revenue_2023", "revenue_2026", "revenue_lost"]:
+        df[col] = df[col].astype(float)
+    return df[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
 # Average trips per day by hour and by weekday (Q6, Q7)
 # ---------------------------------------------------------------------------
 
