@@ -3,8 +3,13 @@
 # is the team's to change in Make it yours.
 [theme]
 base = "light"
-primaryColor = "#1F5FA8"
+primaryColor = "#1B4A9C"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F4F6F8"
 textColor = "#1F2933"
 font = "'Clash Grotesk':https://api.fontshare.com/v2/css?f[]=clash-grotesk@400,500,600,700&display=swap, sans-serif"
+
+# The Streetfare brand: a night-navy sidebar with white text (Make it yours, #25).
+[theme.sidebar]
+backgroundColor = "#14213D"
+textColor = "#FFFFFF"

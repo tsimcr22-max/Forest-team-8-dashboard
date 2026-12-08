@@ -27,10 +27,19 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#1F5FA8"
+ACCENT = "#1B4A9C"
 NEUTRAL = "#B4BAC1"
 NEGATIVE = "#B23B3B"
 TEXT = "#1F2933"
+
+# The Streetfare brand (Make it yours, #25): taxi yellow and night navy frame
+# the page (sidebar, checker stripe, cover). Yellow is never text on white,
+# and never carries data; charts keep the accent, neutral and red above.
+TAXI_YELLOW = "#F7B500"
+NIGHT_NAVY = "#14213D"
+ACCENT_TINT = "#DDE5F3"
+CHECKER = (f"repeating-conic-gradient({NIGHT_NAVY} 0 25%, {TAXI_YELLOW} 0 50%) "
+           "0 0 / 12px 12px")
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
@@ -186,29 +195,44 @@ def _house(fig: go.Figure, height: int) -> go.Figure:
 
 
 def screen_selector_style():
-    """Draws the sidebar's screen choices as rectangles that grow on hover."""
-    st.html("""<style>
+    """The Streetfare frame: navy sidebar with the wordmark, screens as cab-yellow
+    choices, and a checker stripe along the top of every page."""
+    st.html(f"""<style>
     [data-testid="stSidebar"] [data-testid="stElementContainer"]:has([role="radiogroup"]),
     [data-testid="stSidebar"] .stRadio,
-    [data-testid="stSidebar"] .stRadio > div { width: 100% !important; }
-    [data-testid="stSidebar"] [role="radiogroup"] {
+    [data-testid="stSidebar"] .stRadio > div {{ width: 100% !important; }}
+    [data-testid="stSidebar"] [role="radiogroup"] {{
         gap: 0.6rem; width: 100%; align-items: stretch;
-    }
+    }}
     /* hide the round dot: the part of each choice that holds no text */
-    [data-testid="stSidebar"] [role="radiogroup"] label div:not(:has(p)) { display: none; }
-    [data-testid="stSidebar"] [role="radiogroup"] label {
+    [data-testid="stSidebar"] [role="radiogroup"] label div:not(:has(p)) {{ display: none; }}
+    [data-testid="stSidebar"] [role="radiogroup"] label {{
         width: 100%; box-sizing: border-box; margin: 0;
         padding: 0.8rem 0.9rem; cursor: pointer;
-        background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 6px;
+        background: transparent; border: 1px solid #3A4A6B; border-radius: 6px;
         transition: transform 0.15s ease, background 0.15s ease;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label:hover { transform: scale(1.08); background: #DCEBFA; }
-    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
-        border: 2px solid #1F5FA8;
-        background: #DCEBFA;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label p { font-weight: 700; font-size: 1.15rem; }
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
+        transform: scale(1.08); background: #22345C;
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
+        border: 2px solid {TAXI_YELLOW}; background: {TAXI_YELLOW};
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {{ color: {NIGHT_NAVY}; }}
+    [data-testid="stSidebar"] [role="radiogroup"] label p {{ font-weight: 700; font-size: 1.15rem; }}
+    [data-testid="stHeader"]::after {{
+        content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
+        background: {CHECKER};
+    }}
     </style>""")
+    st.sidebar.html(f"""
+    <div style="padding: 0.2rem 0 1rem 0;">
+      <div style="height: 12px; background: {CHECKER}; margin-bottom: 0.7rem;"></div>
+      <div style="font-size: 2rem; font-weight: 700; letter-spacing: 0.06em; color: #FFFFFF;
+                  line-height: 1;">STREET<span style="color: {TAXI_YELLOW};">FARE</span></div>
+      <div style="font-size: 0.95rem; color: #C9D1E0; margin-top: 0.35rem;">
+        Cabs · Ridership review, 2023–2026</div>
+    </div>""")
 
 
 # Where each borough's title sits on the map (longitude, latitude).
@@ -248,7 +272,7 @@ svg { display: block; width: 100%; height: 440px; overflow: hidden; }
 .boro path { fill: #CBD2D9; stroke: #FFFFFF; stroke-width: 1.5; vector-effect: non-scaling-stroke;
              transition: fill 0.15s ease; }
 .boro text { font-weight: 700; fill: #000000; text-anchor: middle; pointer-events: none; }
-.boro.chosen path { fill: #1F5FA8; }
+.boro.chosen path { fill: #1B4A9C; }
 .boro.chosen text { fill: #FFFFFF; }
 .boro:hover, .boro:focus-visible { transform: scale(1.05); }
 .boro:hover path, .boro:focus-visible path { fill: #7FA8D6; }
@@ -371,8 +395,6 @@ def brief_card(title: str, text: str) -> None:
     )
 
 
-# The taxi that drives across the top when the viewer changes screen.
-TAXI_YELLOW = "#F7B500"
 
 
 def _taxi_picture() -> str:
