@@ -65,6 +65,22 @@ def test_kpi_row_shows_each_tile_with_its_comparison():
     assert app.metric[0].delta == "+$13 vs last year"
 
 
+def test_kpi_row_writes_a_unit_after_the_value():
+    def page():
+        from dashboard import charts
+
+        charts.kpi_row(
+            [
+                {"label": "Not worth the effort", "value": 2, "kind": "count", "unit": "hours"},
+                {"label": "Busiest hour", "value": 108.66, "kind": "rate", "unit": "trips/day"},
+                {"label": "Customers", "value": 59, "kind": "count"},
+            ]
+        )
+
+    app = AppTest.from_function(page).run()
+    assert [m.value for m in app.metric] == ["2 hours", "108.7 trips/day", "59"]
+
+
 def test_averages_and_points_have_their_own_formats():
     assert charts.fmt(1600.6, "rate") == "1,600.6"
     assert charts.fmt(-5.44, "points") == "-5.4 points"
