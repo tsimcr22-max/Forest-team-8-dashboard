@@ -63,8 +63,8 @@ dashboard is finished, the team makes the look its own in Make it yours
 │                  ││ East Harlem South lost the most trips; 6 neighbor-   │
 │                  ││ hoods earn too little per mile to be worth the effort│
 │                  │├─────────────┬─────────────┬────────────┬────────────┤
-│                  ││ Most trips  │ Best held up│ Not worth  │ Company    │
-│                  ││ lost        │             │ the effort │ revenue/mi │
+│                  ││ Trips       │ Revenue     │ Not worth  │ Company    │
+│                  ││ vs 2023     │ vs 2023     │ the effort │ revenue/mi │
 │                  ││ E Harlem S  │ W Concourse │ 6          │ $6.12      │
 │                  ││ -27,035     │ +34.5%      │ neighbor-  │            │
 │                  ││             │             │ hoods      │            │

@@ -54,9 +54,9 @@ def show_summary(loser: pd.Series, best: pd.Series, flagged: int, company: float
         effort = "none earn too little per mile to be worth the effort"
     charts.headline(f"{loser['neighborhood']} lost the most trips; {effort}.")
     charts.kpi_row([
-        {"label": f"Most trips lost: {loser['neighborhood']}",
+        {"label": f"Trips vs 2023: {loser['neighborhood']}",
          "value": loser["trips_lost"], "kind": "count"},
-        {"label": f"Best held up: {best['neighborhood']}",
+        {"label": f"Revenue vs 2023: {best['neighborhood']}",
          "value": best["change_pct"] / 100, "kind": "percent", "signed": True},
         {"label": "Neighborhoods not worth the effort", "value": flagged, "kind": "count"},
         {"label": "Company revenue per mile", "value": company, "kind": "money"},
