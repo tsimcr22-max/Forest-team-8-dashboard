@@ -231,6 +231,62 @@ def neighborhood_revenue_per_mile(
 
 
 # ---------------------------------------------------------------------------
+# Neighborhoods whose revenue held up best (Q4)
+# ---------------------------------------------------------------------------
+
+# How many neighborhoods the held-up list shows.
+HELD_UP_TOP = 10
+
+
+def neighborhood_revenue_held_up(
+    engine: sqlalchemy.Engine, borough: str | None = None
+) -> pd.DataFrame:
+    """Q4: the 10 qualifying pickup neighborhoods whose revenue held up best,
+    January–September 2026 against January–September 2023.
+
+    Revenue follows the shared rule (Myle estimate included, all records).
+    Change = (2026 revenue ÷ 2023 revenue − 1) × 100, highest first.
+
+    Columns: neighborhood, borough, trips_2023, revenue_2023, revenue_2026,
+    change_pct. Up to 10 rows. Pass `borough` to keep one borough's
+    neighborhoods; the 1,000-trip minimum does not change with it.
+    With no data, an empty table with the same columns.
+    """
+    cols = ["neighborhood", "borough", "trips_2023", "revenue_2023",
+            "revenue_2026", "change_pct"]
+    df = read_sql(engine, f"""
+        WITH per_zone AS (
+            -- Trips count counted trips only; revenue counts every record.
+            SELECT z.zone_name AS neighborhood, z.borough,
+                   COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2023}) AS trips_2023,
+                   SUM({REVENUE}) FILTER (WHERE {IN_2023}) AS revenue_2023,
+                   SUM({REVENUE}) FILTER (WHERE {IN_2026}) AS revenue_2026
+            FROM trip t
+            JOIN zone z ON z.zone_id = t.pickup_zone_id
+            WHERE z.borough NOT IN ('N/A', 'Unknown')
+              AND (CAST(:borough AS text) IS NULL OR z.borough = :borough)
+              -- Only the two windows compared; skips 2024-2025 rows early.
+              AND (({IN_2023}) OR ({IN_2026}))
+            GROUP BY z.zone_name, z.borough
+        )
+        SELECT neighborhood, borough, trips_2023, revenue_2023, revenue_2026,
+               (revenue_2026 / NULLIF(revenue_2023, 0) - 1) * 100 AS change_pct
+        FROM per_zone
+        WHERE trips_2023 >= {MIN_TRIPS_2023}
+        -- A change that cannot be computed (no revenue in a year) goes last,
+        -- never to the top; ties read alphabetically.
+        ORDER BY change_pct DESC NULLS LAST, neighborhood
+        LIMIT {HELD_UP_TOP}
+    """, {"borough": borough})
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    df["trips_2023"] = df["trips_2023"].astype(int)
+    for col in ("revenue_2023", "revenue_2026", "change_pct"):
+        df[col] = df[col].astype(float)
+    return df[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
 # Lower Manhattan against elsewhere (Q9)
 # ---------------------------------------------------------------------------
 
