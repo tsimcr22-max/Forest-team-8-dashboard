@@ -4,7 +4,7 @@ A template for a Streamlit dashboard on the course PostgreSQL server: the
 connection already set up for Streamlit Community Cloud, a data layer, and a
 test suite.
 
-**Live app:** https://taxi-dashboard-hjsjamilqlyleasdloun96.streamlit.app/
+**Live app:** https://forest-team-8-dashboard-tjfdkr9n2tnuzrjxmqtxsl.streamlit.app/
 
 ---
 
