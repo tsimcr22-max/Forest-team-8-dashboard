@@ -58,7 +58,8 @@ def show_summary(verdict: pd.DataFrame, shares: pd.DataFrame | None) -> None:
     """The screen's main message and its number tiles."""
     latest = verdict.iloc[-1]
     year = int(latest["year"])
-    message = f"In {year}, trips into lower Manhattan {gap_story(latest['gap_points'], latest['verdict'])}"
+    story = gap_story(latest["gap_points"], latest["verdict"])
+    message = f"In {year}, trips into lower Manhattan {story}"
     tiles = [
         {"label": f"Lower Manhattan, {year}", "value": latest["lower_manhattan_pct"] / 100,
          "kind": "percent", "delta": latest["gap_points"], "delta_kind": "points",
