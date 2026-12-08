@@ -230,6 +230,17 @@ def neighborhood_revenue_per_mile(
     return df[cols].reset_index(drop=True)
 
 
+def hour_revenue_per_mile(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q8: revenue per mile for each pickup hour (0–23), January–September
+    2026, flagged when it is 15% or more below the company figure.
+
+    Distance records only. Columns: hour (0 = midnight, 17 = 5 p.m.),
+    revenue_per_mile, company_revenue_per_mile, not_worth_the_effort.
+    One row per hour, ordered by hour. With no data, an empty table.
+    """
+    raise NotImplementedError("Issue #15")
+
+
 # ---------------------------------------------------------------------------
 # Neighborhoods whose revenue held up best (Q4)
 # ---------------------------------------------------------------------------
