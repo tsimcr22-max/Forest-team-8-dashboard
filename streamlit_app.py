@@ -12,7 +12,7 @@ Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 import streamlit as st
 
 from dashboard import charts
-from dashboard.screens import neighborhoods, ridership
+from dashboard.screens import hours, neighborhoods, ridership
 
 st.set_page_config(page_title="Streetfare Cabs dashboard", layout="wide")
 
@@ -20,6 +20,7 @@ st.set_page_config(page_title="Streetfare Cabs dashboard", layout="wide")
 SCREENS = {
     "Ridership trend": ridership.show,
     "Neighborhoods": neighborhoods.show,
+    "Hours and days": hours.show,
 }
 
 charts.screen_selector_style()

@@ -65,7 +65,8 @@ def kpi_row(tiles: list[dict]) -> None:
     change against the comparison, written to the same precision as the
     value), "delta_kind" (when the change is another kind, such as "points"
     between two percentages), "versus" (what it is compared with, such as "vs
-    last year") and "signed" (True writes a plus on a gain).
+    last year"), "signed" (True writes a plus on a gain) and "unit" (words
+    written after the value, such as "hours" or "trips/day").
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
@@ -76,7 +77,8 @@ def kpi_row(tiles: list[dict]) -> None:
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
         plus = "+" if tile.get("signed") and float(tile["value"]) > 0 else ""
-        column.metric(tile["label"], plus + fmt(tile["value"], tile["kind"]), delta)
+        unit = f" {tile['unit']}" if tile.get("unit") else ""
+        column.metric(tile["label"], plus + fmt(tile["value"], tile["kind"]) + unit, delta)
 
 
 def ranked_bar(
