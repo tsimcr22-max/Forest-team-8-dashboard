@@ -361,3 +361,29 @@ def fee_verdict(engine: sqlalchemy.Engine) -> pd.DataFrame:
     out["gap_points"] = out["lower_manhattan_pct"] - out["elsewhere_pct"]
     out["verdict"] = out["gap_points"].map(verdict_for_gap)
     return out[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Average trips per day by hour and by weekday (Q6, Q7)
+# ---------------------------------------------------------------------------
+
+
+def trips_per_day_by_hour(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q6: average counted trips a day for each pickup hour, January–September
+    2026: trips in the hour ÷ 273 calendar days.
+
+    Columns: hour (0–23), trips_per_day. 24 rows, hour 0 first; an hour with
+    no trips shows 0. With no data, an empty table with the same columns.
+    """
+    raise NotImplementedError("Issue #14")
+
+
+def trips_per_day_by_weekday(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q7: average counted trips a day for each weekday, January–September
+    2026: trips on the weekday ÷ the number of those weekdays in the period.
+
+    Columns: weekday_number (1 = Monday … 7 = Sunday), weekday (its name),
+    trips_per_day. 7 rows, Monday first. With no data, an empty table with
+    the same columns.
+    """
+    raise NotImplementedError("Issue #14")
