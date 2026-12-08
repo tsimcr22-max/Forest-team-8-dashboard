@@ -14,6 +14,7 @@ fraction such as 0.123), "points" (-5.4 points, a difference between two
 percentages, given in points).
 """
 
+import html
 import json
 from pathlib import Path
 
@@ -331,3 +332,39 @@ def borough_filter():
 
 def _clear_borough(key):
     del st.session_state[key]
+
+
+def hero_number(eyebrow: str, value: str, meaning: str, detail: str = "", loss: bool = False) -> None:
+    """The cover's one big number, with what it means written under it.
+
+    eyebrow: a small line above (who and what this is about).
+    value: the number, already written the house way ("-35.3%").
+    meaning: the sentence that says what the number is.
+    detail: the figures it comes from, in small type.
+    loss: True draws the number in the loss red.
+    """
+    color = NEGATIVE if loss else ACCENT
+    st.markdown(
+        f"""
+<div style="padding: 2.5rem 0 1.5rem 0;">
+  <div style="font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase;
+              color: #5F6B76;">{html.escape(eyebrow)}</div>
+  <div style="font-size: clamp(5rem, 14vw, 11rem); font-weight: 700; line-height: 1;
+              color: {color}; margin: 0.4rem 0 0.6rem 0;">{html.escape(value)}</div>
+  <div style="font-size: 1.6rem; font-weight: 500; color: {TEXT};">{html.escape(meaning)}</div>
+  <div style="font-size: 1rem; color: #5F6B76; margin-top: 0.4rem;">{html.escape(detail)}</div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+
+
+def brief_card(title: str, text: str) -> None:
+    """A stakeholder brief shown word for word, line breaks kept, in a framed card."""
+    st.markdown(f"#### {title}")
+    st.markdown(
+        f"""<div style="background: #F4F6F8; border-left: 4px solid {ACCENT};
+            padding: 1.2rem 1.5rem; white-space: pre-wrap; font-size: 1rem;
+            line-height: 1.55; color: {TEXT};">{html.escape(text.strip())}</div>""",
+        unsafe_allow_html=True,
+    )

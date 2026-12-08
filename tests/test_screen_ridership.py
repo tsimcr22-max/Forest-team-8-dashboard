@@ -73,11 +73,15 @@ def fresh_cache():
 
 @pytest.fixture
 def app(engine, fresh_cache, monkeypatch) -> AppTest:
-    """The app as it first opens, on the real database."""
+    """The app on the Ridership trend screen, on the real database.
+
+    Make it yours (#25) put a cover first, so the test picks the screen by name.
+    """
     # Streamlit keeps the first settings it reads for the whole test run, and
     # test_db_settings.py opens the app on a made-up server: use the real ones.
     monkeypatch.setattr(st.secrets, "_secrets", tomllib.loads(SECRETS.read_text()))
-    return AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    at = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    return at.sidebar.radio[0].set_value("Ridership trend").run()
 
 
 def assert_ridership_is_open(app: AppTest) -> None:
