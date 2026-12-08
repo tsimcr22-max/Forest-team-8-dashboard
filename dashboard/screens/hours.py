@@ -34,6 +34,11 @@ def hour_label(hour: int) -> str:
     return f"{hour % 12 or 12} {'a.m.' if hour < 12 else 'p.m.'}"
 
 
+def hour_list(flagged: pd.DataFrame) -> str:
+    """The flagged hours as words: "5 a.m. and 6 a.m.", or "4 a.m., 5 a.m. and 6 a.m."."""
+    words = [hour_label(h) for h in flagged["hour"]]
+    return " and ".join([", ".join(words[:-1]), words[-1]] if len(words) > 2 else words)
+
 
 def show() -> None:
     """Draw the screen as design.md draws it: four number tiles, trips a day
@@ -54,11 +59,6 @@ def show() -> None:
     show_hours(by_hour, peak)
     show_weekdays(by_weekday, busiest, quietest)
     show_flagged(flagged, company)
-
-
-def hour_list(flagged: pd.DataFrame) -> str:
-    """The flagged hours as words: "5 a.m. and 6 a.m."."""
-    return " and ".join(hour_label(h) for h in flagged["hour"])
 
 
 def show_summary(peak: pd.Series, busiest: pd.Series, quietest: pd.Series,
@@ -90,8 +90,9 @@ def show_hours(by_hour: pd.DataFrame, peak: pd.Series) -> None:
     labels = [hour_label(h) for h in by_hour["hour"]]
     fig.update_traces(customdata=labels,
                       hovertemplate="%{customdata}: %{y:,.1f} trips a day<extra></extra>")
-    every_third = list(range(0, 24, 3))
-    fig.update_xaxes(tickvals=every_third, ticktext=[hour_label(h) for h in every_third])
+    # Every fourth hour from 1 a.m., so 5 p.m. (the peak) and 5 a.m. are named.
+    ticks = list(range(1, 24, 4))
+    fig.update_xaxes(tickvals=ticks, ticktext=[hour_label(h) for h in ticks])
     fig.update_yaxes(rangemode="tozero")
     charts.show(fig)
 
@@ -116,7 +117,7 @@ def show_flagged(flagged: pd.DataFrame, company: float) -> None:
     table = pd.DataFrame({
         "Hour": [hour_label(h) for h in flagged["hour"]],
         "Revenue per mile": flagged["revenue_per_mile"].round(2).to_numpy(),
-        "Below company": ((flagged["revenue_per_mile"] / company - 1) * 100).round(1).to_numpy(),
+        "Below company": ((1 - flagged["revenue_per_mile"] / company) * 100).round(1).to_numpy(),
     })
     st.dataframe(table, hide_index=True, column_config={
         "Revenue per mile": st.column_config.NumberColumn(format="$%.2f"),

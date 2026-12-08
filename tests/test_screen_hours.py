@@ -205,3 +205,6 @@ def test_ac11_flagged_hours_on_screen(app, revenue_per_mile):
         assert any(f"{by_hour[h]:.2f}" in row for row in rows if hour_label(h) in row)
     assert "5 a.m." in headlines(app) and "6 a.m." in headlines(app)
     assert "$6.12" in headlines(app)
+    # The spec's label for any screen showing revenue (approved by Chris Tsimbinos, PR #40).
+    myle = "Includes Myle revenue estimate from 2025 onward; earlier years exclude Myle."
+    assert any(myle in c.value for c in app.caption), "The Myle revenue label is not on screen"
