@@ -145,11 +145,17 @@ def speeding_up_test(engine: sqlalchemy.Engine) -> pd.DataFrame:
     2026), prior_avg_pct (Apr–Jun 2026), difference_pct (latest minus prior;
     below 0 means speeding up), label ("speeding up" or "not speeding up").
     """
+    return speeding_up_from(monthly_yoy_change(engine))
+
+
+def speeding_up_from(monthly: pd.DataFrame) -> pd.DataFrame:
+    """The speeding-up test on a monthly_yoy_change table already loaded, so a
+    screen showing both asks the database once. Same columns as above.
+    """
     cols = ["latest_avg_pct", "prior_avg_pct", "difference_pct", "label"]
-    m = monthly_yoy_change(engine)
-    if m.empty:
+    if monthly.empty:
         return pd.DataFrame(columns=cols)
-    in_2026 = m[m["year"] == 2026].set_index("month")["change_pct"]
+    in_2026 = monthly[monthly["year"] == 2026].set_index("month")["change_pct"]
     latest = in_2026.reindex([7, 8, 9]).mean()
     prior = in_2026.reindex([4, 5, 6]).mean()
     diff = latest - prior
