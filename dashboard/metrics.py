@@ -238,7 +238,23 @@ def hour_revenue_per_mile(engine: sqlalchemy.Engine) -> pd.DataFrame:
     revenue_per_mile, company_revenue_per_mile, not_worth_the_effort.
     One row per hour, ordered by hour. With no data, an empty table.
     """
-    raise NotImplementedError("Issue #15")
+    cols = ["hour", "revenue_per_mile", "company_revenue_per_mile",
+            "not_worth_the_effort"]
+    df = read_sql(engine, f"""
+        SELECT EXTRACT(HOUR FROM pickup_at)::int AS hour,
+               SUM({REVENUE}) / SUM(distance_miles) AS revenue_per_mile
+        FROM trip
+        WHERE {DISTANCE_RECORD} AND {IN_2026}
+        GROUP BY 1
+        ORDER BY 1
+    """)
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    company = company_revenue_per_mile(engine)
+    df["revenue_per_mile"] = df["revenue_per_mile"].astype(float)
+    df["company_revenue_per_mile"] = company
+    df["not_worth_the_effort"] = df["revenue_per_mile"] <= NOT_WORTH_CUTOFF * company
+    return df[cols].reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
