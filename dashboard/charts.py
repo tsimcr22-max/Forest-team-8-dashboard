@@ -368,3 +368,45 @@ def brief_card(title: str, text: str) -> None:
             line-height: 1.55; color: {TEXT};">{html.escape(text.strip())}</div>""",
         unsafe_allow_html=True,
     )
+
+
+# The taxi that drives across the top when the viewer changes screen.
+TAXI_YELLOW = "#F7B500"
+
+
+def taxi_drive_by(run: int) -> None:
+    """A yellow cab drives across the top of the page, once, then is gone.
+
+    run: a number that changes on every screen change, so the page redraws
+    the cab and its drive plays again. It is decoration only: it carries no
+    data, never covers a click, and stays still for viewers who ask their
+    computer for less motion.
+    """
+    st.html(f"""<style>
+    @keyframes taxi-drive-{run} {{
+        0%   {{ transform: translateX(-180px); opacity: 1; }}
+        85%  {{ opacity: 1; }}
+        100% {{ transform: translateX(calc(100vw + 40px)); opacity: 0; }}
+    }}
+    .taxi-{run} {{
+        position: fixed; top: 3.6rem; left: 0; z-index: 999990;
+        pointer-events: none; animation: taxi-drive-{run} 1.4s ease-in-out forwards;
+    }}
+    @media (prefers-reduced-motion: reduce) {{ .taxi-{run} {{ display: none; }} }}
+    </style>
+    <div class="taxi-{run}" data-testid="taxi-drive-by" aria-hidden="true">
+      <svg width="150" height="62" viewBox="0 0 150 62" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="40" width="30" height="3" rx="1.5" fill="#CBD2D9"/>
+        <rect x="-10" y="48" width="22" height="3" rx="1.5" fill="#CBD2D9"/>
+        <rect x="62" y="6" width="26" height="9" rx="2" fill="{TEXT}"/>
+        <text x="75" y="13.5" font-size="7" font-weight="700" fill="{TAXI_YELLOW}"
+              text-anchor="middle" font-family="sans-serif">TAXI</text>
+        <path d="M44 28 L56 15 H98 L114 28 Z" fill="{TAXI_YELLOW}"/>
+        <path d="M60 18 H75 V27 H50 Z M79 18 H96 L107 27 H79 Z" fill="#DCEBFA"/>
+        <rect x="26" y="27" width="110" height="20" rx="6" fill="{TAXI_YELLOW}"/>
+        <rect x="30" y="35" width="102" height="4" fill="{TEXT}" opacity="0.85"/>
+        <rect x="132" y="30" width="5" height="5" rx="1" fill="#FFF3C4"/>
+        <circle cx="52" cy="49" r="8" fill="{TEXT}"/><circle cx="52" cy="49" r="3" fill="#B4BAC1"/>
+        <circle cx="112" cy="49" r="8" fill="{TEXT}"/><circle cx="112" cy="49" r="3" fill="#B4BAC1"/>
+      </svg>
+    </div>""")

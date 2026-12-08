@@ -68,3 +68,16 @@ def test_cover_number_reconciles(app, engine):
     text = page_text(app)
     assert expected in text
     assert f"{first:,} trips in 2023" in text and f"{last:,} in 2026" in text
+
+
+def taxis(app: AppTest) -> int:
+    return sum("taxi-drive-by" in h.proto.body for h in app.get("html"))
+
+
+def test_taxi_drives_by_only_when_the_screen_changes(app):
+    assert taxis(app) == 0  # first open: no taxi
+    app.sidebar.radio[0].set_value("Ridership trend").run()
+    assert not app.exception
+    assert taxis(app) == 1
+    app.run()  # same screen again: no taxi
+    assert taxis(app) == 0
