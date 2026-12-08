@@ -30,17 +30,25 @@ def percent(change_pct: float) -> str:
 def show() -> None:
     """Draw the screen as design.md draws it (questions 1 and 2)."""
     st.title("Ridership trend")
-    yearly, monthly, pace = load_yearly(), load_monthly(), load_pace()
-    if yearly.empty or monthly.empty or pace.empty:
+    yearly, monthly, pace_table = load_yearly(), load_monthly(), load_pace()
+    if yearly.empty or monthly.empty or pace_table.empty:
         charts.nothing_to_show(note="No trips found for January 2023 to September 2026.")
         return
-    this_year, last_year, pace = yearly.iloc[-1], yearly.iloc[-2], pace.iloc[0]
+    pace = pace_table.iloc[0]  # one row: is the decline speeding up?
+    show_summary(yearly, monthly, pace)
+    show_yearly(yearly)
+    show_monthly(monthly, pace)
 
+
+def show_summary(yearly: pd.DataFrame, monthly: pd.DataFrame, pace: pd.Series) -> None:
+    """The screen's main message and its four number tiles."""
+    this_year, last_year = yearly.iloc[-1], yearly.iloc[-2]
     since_2023 = this_year["change_vs_2023_pct"]
     direction = "fell" if since_2023 < 0 else "rose"
     joined = "and" if pace["label"] == "speeding up" else "but"
     charts.headline(f"Trips {direction} {percent(abs(since_2023))} from 2023 to 2026, "
                     f"{joined} the drop is {pace['label']}.")
+    # The metrics give changes in percent; the tiles take fractions.
     charts.kpi_row([
         {"label": "Trips, Jan–Sep 2026", "value": this_year["trips"], "kind": "count",
          "delta": this_year["trips"] - last_year["trips"], "versus": "vs 2025"},
@@ -51,8 +59,6 @@ def show() -> None:
         {"label": "September 2026, vs Sep 2025", "value": monthly["change_pct"].iloc[-1] / 100,
          "kind": "percent"},
     ])
-    show_yearly(yearly)
-    show_monthly(monthly, pace)
 
 
 def show_yearly(yearly: pd.DataFrame) -> None:
