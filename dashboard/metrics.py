@@ -270,10 +270,12 @@ def neighborhood_revenue_held_up(
             GROUP BY z.zone_name, z.borough
         )
         SELECT neighborhood, borough, trips_2023, revenue_2023, revenue_2026,
-               (revenue_2026 / revenue_2023 - 1) * 100 AS change_pct
+               (revenue_2026 / NULLIF(revenue_2023, 0) - 1) * 100 AS change_pct
         FROM per_zone
         WHERE trips_2023 >= {MIN_TRIPS_2023}
-        ORDER BY change_pct DESC
+        -- A change that cannot be computed (no revenue in a year) goes last,
+        -- never to the top; ties read alphabetically.
+        ORDER BY change_pct DESC NULLS LAST, neighborhood
         LIMIT {HELD_UP_TOP}
     """, {"borough": borough})
     if df.empty:
