@@ -41,11 +41,15 @@ def show() -> None:
     show_flagged(flagged, company)
 
 
+def neighborhoods_earn(count: int) -> str:
+    """The start of a headline: "1 neighborhood earns" or "6 neighborhoods earn"."""
+    return f"{count} neighborhood earns" if count == 1 else f"{count} neighborhoods earn"
+
+
 def show_summary(loser: pd.Series, best: pd.Series, flagged: int, company: float) -> None:
     """The screen's main message and its four number tiles."""
     if flagged:
-        verb = "neighborhood earns" if flagged == 1 else "neighborhoods earn"
-        effort = f"{flagged} {verb} too little per mile to be worth the effort"
+        effort = f"{neighborhoods_earn(flagged)} too little per mile to be worth the effort"
     else:
         effort = "none earn too little per mile to be worth the effort"
     charts.headline(f"{loser['neighborhood']} lost the most trips; {effort}.")
@@ -107,8 +111,7 @@ def show_flagged(flagged: pd.DataFrame, company: float) -> None:
         charts.headline(f"No neighborhood earns {company_text}", note)
         charts.nothing_to_show(note="No neighborhoods are flagged as not worth the effort.")
         return
-    verb = "neighborhood earns" if len(flagged) == 1 else "neighborhoods earn"
-    charts.headline(f"{len(flagged)} {verb} {company_text}", note)
+    charts.headline(f"{neighborhoods_earn(len(flagged))} {company_text}", note)
     below = flagged["revenue_per_mile"] / company - 1
     st.dataframe(pd.DataFrame({
         "Neighborhood": flagged["neighborhood"],
