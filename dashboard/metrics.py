@@ -343,8 +343,9 @@ def neighborhood_losses(
               AND (({IN_2023}) OR ({IN_2026}))
             GROUP BY z.zone_name, z.borough
         )
-        SELECT *, trips_2026 - trips_2023 AS trips_lost,
-               revenue_2026 - revenue_2023 AS revenue_lost
+        SELECT neighborhood, borough,
+               trips_2023, trips_2026, trips_2026 - trips_2023 AS trips_lost,
+               revenue_2023, revenue_2026, revenue_2026 - revenue_2023 AS revenue_lost
         FROM by_zone
         ORDER BY trips_lost, neighborhood
         LIMIT 10
