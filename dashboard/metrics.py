@@ -194,6 +194,18 @@ def company_revenue_per_mile(engine: sqlalchemy.Engine) -> float:
     return float("nan") if value is None or pd.isna(value) else float(value)
 
 
+def _flag_against_company(
+    engine: sqlalchemy.Engine, df: pd.DataFrame, cols: list[str]
+) -> pd.DataFrame:
+    """Add the company figure and flag each row 15% or more below it
+    (not worth the effort). Shared by the Neighborhoods and Hours screens."""
+    company = company_revenue_per_mile(engine)
+    df["revenue_per_mile"] = df["revenue_per_mile"].astype(float)
+    df["company_revenue_per_mile"] = company
+    df["not_worth_the_effort"] = df["revenue_per_mile"] <= NOT_WORTH_CUTOFF * company
+    return df[cols].reset_index(drop=True)
+
+
 def neighborhood_revenue_per_mile(
     engine: sqlalchemy.Engine, borough: str | None = None
 ) -> pd.DataFrame:
@@ -229,11 +241,32 @@ def neighborhood_revenue_per_mile(
     """, {"borough": borough})
     if df.empty:
         return pd.DataFrame(columns=cols)
-    company = company_revenue_per_mile(engine)
-    df["revenue_per_mile"] = df["revenue_per_mile"].astype(float)
-    df["company_revenue_per_mile"] = company
-    df["not_worth_the_effort"] = df["revenue_per_mile"] <= NOT_WORTH_CUTOFF * company
-    return df[cols].reset_index(drop=True)
+    return _flag_against_company(engine, df, cols)
+
+
+def hour_revenue_per_mile(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """Q8: revenue per mile for each pickup hour (0–23), January–September
+    2026, flagged when it is 15% or more below the company figure.
+
+    Distance records only. Columns: hour (0 = midnight, 17 = 5 p.m.),
+    revenue_per_mile, company_revenue_per_mile, not_worth_the_effort.
+    One row per hour, ordered by hour. With no data, an empty table.
+    An hour with no distance records has no row, so a screen should not
+    assume exactly 24 rows (the real data has all 24).
+    """
+    cols = ["hour", "revenue_per_mile", "company_revenue_per_mile",
+            "not_worth_the_effort"]
+    df = read_sql(engine, f"""
+        SELECT EXTRACT(HOUR FROM pickup_at)::int AS hour,
+               SUM({REVENUE}) / SUM(distance_miles) AS revenue_per_mile
+        FROM trip
+        WHERE {DISTANCE_RECORD} AND {IN_2026}
+        GROUP BY 1
+        ORDER BY 1
+    """)
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    return _flag_against_company(engine, df, cols)
 
 
 # ---------------------------------------------------------------------------
