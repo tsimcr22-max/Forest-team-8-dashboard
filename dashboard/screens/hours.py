@@ -112,6 +112,7 @@ def show_flagged(flagged: pd.DataFrame, company: float) -> None:
     charts.headline(f"{story} 15%+ below the company's {charts.fmt(company, 'money')} a mile",
                     f"Revenue per mile by pickup hour, distance records, {PERIOD}. {MYLE_NOTE}")
     if flagged.empty:
+        charts.nothing_to_show(note="No hours are flagged as not worth the effort.")
         return
     # Rounded to the cents and tenths shown, so the table says what it shows.
     table = pd.DataFrame({
