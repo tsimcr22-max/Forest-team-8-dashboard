@@ -171,7 +171,24 @@ Approved by Karis Avant (Spec Lead), 2026-12-02.
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+> **DRAFT for Micaela to edit (2026-12-08).** Replace this paragraph with the
+> team's own words before the pull request merges.
+
+We wanted Ellen to feel the stakes the moment the dashboard opens, so it now
+opens on one number: trips are down 35.3% since 2023, with her own email
+underneath, word for word, so every screen that follows reads as an answer to
+what she asked. We dressed the dashboard as Streetfare's own tool rather than a
+class project: a night-navy sidebar with the STREETFARE name, a taxi-yellow
+checker stripe like the one on a cab door, and a yellow cab that drives across
+the page each time she changes screen. Yellow frames the page but never carries
+a number, so the charts read exactly as before. We added an "At a glance"
+screen that puts the strongest and weakest findings side by side (where
+revenue held up, where trips were lost, and which neighborhoods and hours earn
+15% or more below the company's revenue per mile), worded as findings, because
+the recommendation is Ellen's to make. Last, we polished for a ten-minute slot:
+labels wrap instead of cutting off, the Hours tile names 5 a.m. and 6 a.m.
+instead of counting them, and every new screen opens at its top. We tried a
+"meeting mode" with Back and Next buttons and dropped it.
 
 ---
 
