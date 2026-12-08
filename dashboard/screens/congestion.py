@@ -90,7 +90,8 @@ def show_verdict(verdict: pd.DataFrame) -> None:
         f"Lower Manhattan {gap_story(latest['gap_points'], latest['verdict'])} "
         f"in {int(latest['year'])}",
         "Change in counted trips, January–September, against the year before, "
-        "by where the trip ends. A gap beyond 2 points either way is a real difference.",
+        "by where the trip ends. Gap is lower Manhattan's change minus elsewhere's, in "
+        "percentage points. A gap beyond 2 points either way is a real difference.",
     )
     table = pd.DataFrame({
         "Year": verdict["year"].astype(int).astype(str),

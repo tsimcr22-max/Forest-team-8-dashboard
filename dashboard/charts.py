@@ -78,7 +78,9 @@ def kpi_row(tiles: list[dict]) -> None:
                 delta += f" {tile['versus']}"
         plus = "+" if tile.get("signed") and float(tile["value"]) > 0 else ""
         unit = f" {tile['unit']}" if tile.get("unit") else ""
-        column.metric(tile["label"], plus + fmt(tile["value"], tile["kind"]) + unit, delta)
+        # Gray comparisons: the house colors have no green, and the sign says the direction.
+        column.metric(tile["label"], plus + fmt(tile["value"], tile["kind"]) + unit, delta,
+                      delta_color="off")
 
 
 def ranked_bar(
