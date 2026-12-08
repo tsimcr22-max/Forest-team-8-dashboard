@@ -256,6 +256,7 @@ def neighborhood_revenue_held_up(
             "revenue_2026", "change_pct"]
     df = read_sql(engine, f"""
         WITH per_zone AS (
+            -- Trips count counted trips only; revenue counts every record.
             SELECT z.zone_name AS neighborhood, z.borough,
                    COUNT(*) FILTER (WHERE {COUNTED_TRIP} AND {IN_2023}) AS trips_2023,
                    SUM({REVENUE}) FILTER (WHERE {IN_2023}) AS revenue_2023,
@@ -264,6 +265,7 @@ def neighborhood_revenue_held_up(
             JOIN zone z ON z.zone_id = t.pickup_zone_id
             WHERE z.borough NOT IN ('N/A', 'Unknown')
               AND (CAST(:borough AS text) IS NULL OR z.borough = :borough)
+              -- Only the two windows compared; skips 2024-2025 rows early.
               AND (({IN_2023}) OR ({IN_2026}))
             GROUP BY z.zone_name, z.borough
         )
