@@ -71,14 +71,21 @@ def neighborhoods_earn(count: int, place: str = "") -> str:
     return f"{count} neighborhoods{place} earn"
 
 
+def most_trips_lost(losses: pd.DataFrame) -> list[str]:
+    """The neighborhood that lost the most trips, or every one that ties for it."""
+    return list(losses.loc[losses["trips_lost"] == losses["trips_lost"].min(), "neighborhood"])
+
+
 def show_summary(losses: pd.DataFrame, held_up: pd.DataFrame, flagged: int, company: float,
                  place: str) -> None:
     """The screen's main message and its number tiles."""
-    loser = losses.iloc[0]
-    tiles = [{"label": f"Trips vs 2023: {loser['neighborhood']}",
-              "value": loser["trips_lost"], "kind": "count"}]
+    losers = most_trips_lost(losses)
+    who = losers[0] if len(losers) == 1 else f"each of {len(losers)} tied"
+    tiles = [{"label": f"Trips vs 2023: {who}",
+              "value": losses["trips_lost"].min(), "kind": "count"}]
     if held_up.empty:
         effort = "none had enough trips to judge its revenue"
+        tiles.append({"label": "Neighborhoods with 1,000+ trips", "value": 0, "kind": "count"})
     else:
         best = held_up.iloc[0]
         tiles += [
@@ -89,8 +96,7 @@ def show_summary(losses: pd.DataFrame, held_up: pd.DataFrame, flagged: int, comp
         earn = neighborhoods_earn(flagged) if flagged else "none earn"
         effort = f"{earn} too little per mile to be worth the effort"
     tiles.append({"label": "Company revenue per mile", "value": company, "kind": "money"})
-    tied = losses.loc[losses["trips_lost"] == loser["trips_lost"], "neighborhood"]
-    charts.headline(f"{' and '.join(tied)} lost the most trips{place}; {effort}.")
+    charts.headline(f"{' and '.join(losers)} lost the most trips{place}; {effort}.")
     charts.kpi_row(tiles)
 
 
@@ -102,11 +108,15 @@ def show_losses(losses: pd.DataFrame, place: str) -> None:
         "Trips lost": -losses["trips_lost"],
         "Revenue lost": -losses["revenue_lost"],
     })
-    loser = bars.iloc[0]
+    losers, worst = most_trips_lost(losses), bars.iloc[0]
+    lost = f"lost {charts.fmt(worst['Trips lost'], 'count')} trips"
+    if len(losers) == 1:
+        takeaway = f"{losers[0]} {lost} and {charts.fmt(worst['Revenue lost'], 'money')}"
+    else:  # tied on trips, but not on revenue
+        takeaway = f"{' and '.join(losers)} each {lost}"
     gained = " A negative revenue figure is a gain." if (bars["Revenue lost"] < 0).any() else ""
     charts.headline(
-        f"{loser['Neighborhood']} lost {charts.fmt(loser['Trips lost'], 'count')} trips "
-        f"and {charts.fmt(loser['Revenue lost'], 'money')}",
+        takeaway,
         f"The {len(bars)} pickup neighborhoods{place} that lost the most trips, "
         f"January–September 2026 against 2023.{gained} {MYLE_LABEL}")
     for column, value, kind in zip(st.columns(2), ["Trips lost", "Revenue lost"],
@@ -114,7 +124,7 @@ def show_losses(losses: pd.DataFrame, place: str) -> None:
         with column:
             st.caption(value)
             charts.show(charts.ranked_bar(bars, "Neighborhood", value, kind=kind,
-                                          highlight=loser["Neighborhood"]))
+                                          highlight=losers))
 
 
 def show_held_up(held_up: pd.DataFrame, place: str) -> None:
