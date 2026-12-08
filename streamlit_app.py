@@ -12,13 +12,14 @@ Filters (dropdowns, sliders, dates) pass values to the queries as parameters.
 import streamlit as st
 
 from dashboard import charts
-from dashboard.screens import ridership
+from dashboard.screens import congestion, ridership
 
 st.set_page_config(page_title="Streetfare Cabs dashboard", layout="wide")
 
 # The app opens on the first screen.
 SCREENS = {
     "Ridership trend": ridership.show,
+    "Congestion fee": congestion.show,
 }
 
 charts.screen_selector_style()
