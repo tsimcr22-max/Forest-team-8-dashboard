@@ -12,59 +12,90 @@ MYLE_LABEL = "Includes Myle revenue estimate from 2025 onward; earlier years exc
 
 # Each loader is cached for ten minutes: every viewer shares one answer.
 @st.cache_data(ttl=600)
-def load_losses() -> pd.DataFrame:
-    return metrics.neighborhood_losses(db.get_engine())
+def load_losses(borough: str | None) -> pd.DataFrame:
+    return metrics.neighborhood_losses(db.get_engine(), borough=borough)
 
 
 @st.cache_data(ttl=600)
-def load_held_up() -> pd.DataFrame:
-    return metrics.neighborhood_revenue_held_up(db.get_engine())
+def load_held_up(borough: str | None) -> pd.DataFrame:
+    return metrics.neighborhood_revenue_held_up(db.get_engine(), borough=borough)
 
 
 @st.cache_data(ttl=600)
-def load_per_mile() -> pd.DataFrame:
-    return metrics.neighborhood_revenue_per_mile(db.get_engine())
+def load_per_mile(borough: str | None) -> pd.DataFrame:
+    return metrics.neighborhood_revenue_per_mile(db.get_engine(), borough=borough)
+
+
+@st.cache_data(ttl=600)
+def load_company() -> float:
+    return metrics.company_revenue_per_mile(db.get_engine())
 
 
 def show() -> None:
-    """Draw the screen as design.md draws it (questions 3 to 5), for all boroughs."""
+    """Draw the screen as design.md draws it (questions 3 to 5), for the borough
+    chosen on the map."""
     st.title("Neighborhoods")
-    losses, held_up, per_mile = load_losses(), load_held_up(), load_per_mile()
-    if losses.empty or held_up.empty or per_mile.empty:
-        charts.nothing_to_show(note="No neighborhoods to show.")
+    choice = charts.borough_filter()
+    borough = None if choice == "All boroughs" else choice
+    place = in_borough(borough)
+    losses, held_up, per_mile = load_losses(borough), load_held_up(borough), load_per_mile(borough)
+    # A quiet borough's list can run on to neighborhoods that lost no trips.
+    losses = losses[losses["trips_lost"] < 0]
+    if losses.empty:
+        charts.nothing_to_show(note=f"No neighborhoods{place} lost trips.")
         return
-    company = per_mile["company_revenue_per_mile"].iloc[0]
-    flagged = per_mile[per_mile["not_worth_the_effort"]].sort_values("revenue_per_mile")
-    show_summary(losses.iloc[0], held_up.iloc[0], len(flagged), company)
-    show_losses(losses)
-    show_held_up(held_up)
-    show_flagged(flagged, company)
+    company = load_company()  # the whole company's, whatever the borough
+    is_flagged = per_mile["not_worth_the_effort"].astype(bool)  # also when the list is empty
+    flagged = per_mile[is_flagged].sort_values("revenue_per_mile")
+    show_summary(losses, held_up, len(flagged), company, place)
+    show_losses(losses, place)
+    if held_up.empty:
+        show_too_few_trips(place)
+        return
+    show_held_up(held_up, place)
+    show_flagged(flagged, company, place)
 
 
-def neighborhoods_earn(count: int) -> str:
+def in_borough(borough: str | None) -> str:
+    """The borough as a sentence says it, such as " in Queens"; nothing for all."""
+    if borough is None:
+        return ""
+    return {"Bronx": " in the Bronx", "Staten Island": " on Staten Island"}.get(
+        borough, f" in {borough}")
+
+
+def neighborhoods_earn(count: int, place: str = "") -> str:
     """The start of a headline: "1 neighborhood earns" or "6 neighborhoods earn"."""
-    return f"{count} neighborhood earns" if count == 1 else f"{count} neighborhoods earn"
+    if count == 1:
+        return f"1 neighborhood{place} earns"
+    return f"{count} neighborhoods{place} earn"
 
 
-def show_summary(loser: pd.Series, best: pd.Series, flagged: int, company: float) -> None:
-    """The screen's main message and its four number tiles."""
-    if flagged:
-        effort = f"{neighborhoods_earn(flagged)} too little per mile to be worth the effort"
+def show_summary(losses: pd.DataFrame, held_up: pd.DataFrame, flagged: int, company: float,
+                 place: str) -> None:
+    """The screen's main message and its number tiles."""
+    loser = losses.iloc[0]
+    tiles = [{"label": f"Trips vs 2023: {loser['neighborhood']}",
+              "value": loser["trips_lost"], "kind": "count"}]
+    if held_up.empty:
+        effort = "none had enough trips to judge its revenue"
     else:
-        effort = "none earn too little per mile to be worth the effort"
-    charts.headline(f"{loser['neighborhood']} lost the most trips; {effort}.")
-    charts.kpi_row([
-        {"label": f"Trips vs 2023: {loser['neighborhood']}",
-         "value": loser["trips_lost"], "kind": "count"},
-        {"label": f"Revenue vs 2023: {best['neighborhood']}",
-         "value": best["change_pct"] / 100, "kind": "percent", "signed": True},
-        {"label": "Neighborhoods not worth the effort", "value": flagged, "kind": "count"},
-        {"label": "Company revenue per mile", "value": company, "kind": "money"},
-    ])
+        best = held_up.iloc[0]
+        tiles += [
+            {"label": f"Revenue vs 2023: {best['neighborhood']}",
+             "value": best["change_pct"] / 100, "kind": "percent", "signed": True},
+            {"label": "Neighborhoods not worth the effort", "value": flagged, "kind": "count"},
+        ]
+        earn = neighborhoods_earn(flagged) if flagged else "none earn"
+        effort = f"{earn} too little per mile to be worth the effort"
+    tiles.append({"label": "Company revenue per mile", "value": company, "kind": "money"})
+    tied = losses.loc[losses["trips_lost"] == loser["trips_lost"], "neighborhood"]
+    charts.headline(f"{' and '.join(tied)} lost the most trips{place}; {effort}.")
+    charts.kpi_row(tiles)
 
 
-def show_losses(losses: pd.DataFrame) -> None:
-    """Question 3: trips lost and revenue lost, for the same 10 neighborhoods."""
+def show_losses(losses: pd.DataFrame, place: str) -> None:
+    """Question 3: trips lost and revenue lost, for the same (up to 10) neighborhoods."""
     # The metrics give losses as negatives; the bars show their size.
     bars = pd.DataFrame({
         "Neighborhood": losses["neighborhood"],
@@ -72,11 +103,12 @@ def show_losses(losses: pd.DataFrame) -> None:
         "Revenue lost": -losses["revenue_lost"],
     })
     loser = bars.iloc[0]
+    gained = " A negative revenue figure is a gain." if (bars["Revenue lost"] < 0).any() else ""
     charts.headline(
         f"{loser['Neighborhood']} lost {charts.fmt(loser['Trips lost'], 'count')} trips "
         f"and {charts.fmt(loser['Revenue lost'], 'money')}",
-        "The 10 pickup neighborhoods that lost the most trips, January–September 2026 "
-        f"against 2023. {MYLE_LABEL}")
+        f"The {len(bars)} pickup neighborhoods{place} that lost the most trips, "
+        f"January–September 2026 against 2023.{gained} {MYLE_LABEL}")
     for column, value, kind in zip(st.columns(2), ["Trips lost", "Revenue lost"],
                                    ["count", "money"]):
         with column:
@@ -85,8 +117,8 @@ def show_losses(losses: pd.DataFrame) -> None:
                                           highlight=loser["Neighborhood"]))
 
 
-def show_held_up(held_up: pd.DataFrame) -> None:
-    """Question 4: the 10 neighborhoods whose revenue held up best."""
+def show_held_up(held_up: pd.DataFrame, place: str) -> None:
+    """Question 4: the (up to 10) neighborhoods whose revenue held up best."""
     bars = pd.DataFrame({
         "Neighborhood": held_up["neighborhood"],
         "Revenue change": held_up["change_pct"] / 100,
@@ -96,22 +128,30 @@ def show_held_up(held_up: pd.DataFrame) -> None:
     charts.headline(
         f"{best['Neighborhood']} held up best: revenue "
         f"{plus}{charts.fmt(best['Revenue change'], 'percent')}",
-        "The 10 pickup neighborhoods with the best revenue change, January–September 2026 "
-        "against 2023, among those with at least 1,000 trips in January–September 2023. "
-        f"{MYLE_LABEL}")
+        f"The {len(bars)} pickup neighborhoods{place} with the best revenue change, "
+        "January–September 2026 against 2023, among those with at least 1,000 trips in "
+        f"January–September 2023. {MYLE_LABEL}")
     charts.show(charts.ranked_bar(bars, "Neighborhood", "Revenue change", kind="percent"))
 
 
-def show_flagged(flagged: pd.DataFrame, company: float) -> None:
+def show_too_few_trips(place: str) -> None:
+    """Questions 4 and 5, in a borough where no neighborhood has enough trips."""
+    charts.headline(f"No neighborhood{place} had enough trips to judge its revenue")
+    charts.nothing_to_show(
+        note="Revenue change and revenue per mile are shown only for neighborhoods with at least "
+             f"1,000 trips in January–September 2023. None{place} had that many.")
+
+
+def show_flagged(flagged: pd.DataFrame, company: float, place: str) -> None:
     """Question 5: neighborhoods 15% or more below the company's revenue per mile."""
     company_text = f"15% or more below the company's {charts.fmt(company, 'money')} a mile"
-    note = ("Revenue per mile by pickup neighborhood, January–September 2026, among those with "
-            f"at least 1,000 trips in January–September 2023. {MYLE_LABEL}")
+    note = (f"Revenue per mile by pickup neighborhood{place}, January–September 2026, among "
+            f"those with at least 1,000 trips in January–September 2023. {MYLE_LABEL}")
     if flagged.empty:
-        charts.headline(f"No neighborhood earns {company_text}", note)
-        charts.nothing_to_show(note="No neighborhoods are flagged as not worth the effort.")
+        charts.headline(f"No neighborhood{place} earns {company_text}", note)
+        charts.nothing_to_show(note=f"No neighborhoods{place} are flagged as not worth the effort.")
         return
-    charts.headline(f"{neighborhoods_earn(len(flagged))} {company_text}", note)
+    charts.headline(f"{neighborhoods_earn(len(flagged), place)} {company_text}", note)
     below = flagged["revenue_per_mile"] / company - 1
     st.dataframe(pd.DataFrame({
         "Neighborhood": flagged["neighborhood"],

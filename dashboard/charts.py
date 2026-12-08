@@ -114,7 +114,8 @@ def ranked_bar(
     fig.update_yaxes(categoryorder="total ascending", title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
     if low < 0:
-        pad = 0.12 * (high - low)
+        # Dollar and count labels run longer than percentages.
+        pad = (0.12 if kind == "percent" else 0.3) * (high - low)
         fig.update_xaxes(range=[low - pad, high + (pad if high > 0 else 0)])
     return _house(fig, height=max(240, 34 * len(data) + 60))
 

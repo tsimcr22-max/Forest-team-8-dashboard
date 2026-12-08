@@ -202,3 +202,15 @@ def test_borough_without_qualifying_neighborhoods_still_shows_losses(app, engine
     assert charts[0] == lost
     assert "at least 1,000 trips" in notes(app)
     assert "$6.12" in tile_values(app)
+
+
+def test_bronx_names_both_tied_neighborhoods_and_explains_the_gain(app, engine):
+    """Two Bronx neighborhoods lost the same number of trips, and one of them
+    gained revenue, so its bar runs the other way."""
+    open_neighborhoods(app)
+    choose_borough(app, "Bronx")
+    losses = {name: (trips, rev) for name, trips, rev in _losses_top10(engine, "Bronx")}
+    assert losses["Melrose South"][0] == losses["West Concourse"][0] == -551
+    assert losses["West Concourse"][1] > 0
+    assert "Melrose South and West Concourse lost the most trips in the Bronx" in headlines(app)
+    assert "A negative revenue figure is a gain." in captions(app)
