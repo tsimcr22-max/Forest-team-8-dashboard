@@ -33,7 +33,7 @@ Longest chain: #8 → #9 → #13 → #15 → #20 → #23 → #24 → #25.
 
 ## Dashboard review
 
-When the dashboard is finished, a Pitch Lead (or the Pitch Lead side-quest holder) runs the final review. Each fix
+When the dashboard is finished, Chris Tsimbinos runs the final review (in place of the Pitch Lead). Each fix
 becomes a GitHub Issue labeled `phase-1` through `phase-6`, for the phase it
 belongs to, and each review adds one line below.
 
