@@ -296,10 +296,12 @@ svg { display: block; width: 100%; height: 440px; overflow: hidden; }
              transition: fill 0.15s ease; }
 .boro text { font-weight: 700; fill: #000000; text-anchor: middle; pointer-events: none; }
 .boro.chosen path { fill: #1B4A9C; }
-.boro.chosen text { fill: #FFFFFF; }
 .boro:hover, .boro:focus-visible { transform: scale(1.05); }
 .boro:hover path, .boro:focus-visible path { fill: #7FA8D6; }
 .boro:hover text, .boro:focus-visible text { fill: #000000; }
+/* Last, so it also holds on hover: a white edge keeps the name readable past the borough's shape. */
+.boro.chosen text { fill: #14213D; stroke: #FFFFFF; stroke-width: 0.33em; stroke-linejoin: round;
+                    paint-order: stroke; }
 """
 
 _MAP_JS = """
