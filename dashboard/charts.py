@@ -410,13 +410,16 @@ def hero_number(eyebrow: str, value: str, meaning: str, detail: str = "", loss: 
 
 
 def brief_card(title: str, text: str) -> None:
-    """A stakeholder brief shown word for word, line breaks kept, in a framed card."""
+    """A stakeholder brief shown word for word, line breaks kept, in a framed card.
+
+    Drawn with st.html, not st.markdown: Markdown ends an HTML block at a blank
+    line, which dropped the blank line after the subject line.
+    """
     st.markdown(f"#### {title}")
-    st.markdown(
+    st.html(
         f"""<div style="background: #F4F6F8; border-left: 4px solid {ACCENT};
             padding: 1.2rem 1.5rem; white-space: pre-wrap; font-size: 1rem;
-            line-height: 1.55; color: {TEXT};">{html.escape(text.strip())}</div>""",
-        unsafe_allow_html=True,
+            line-height: 1.55; color: {TEXT};">{html.escape(text.strip())}</div>"""
     )
 
 
