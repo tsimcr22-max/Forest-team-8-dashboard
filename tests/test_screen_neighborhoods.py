@@ -232,3 +232,63 @@ def test_ac15_revenue_bars_follow_trips_order(app, engine):
     name, trips, revenue = expected[3]
     assert (name, trips, round(revenue)) == ("Morningside Heights", -16_563, -277_009)
     assert trips_rows[3] == revenue_rows[3] == "Morningside Heights"
+
+
+# Issue #54, AC-16: the held-up headline says how many of the list grew, so
+# "held up best" is not read as growth. The count is checked against the
+# independent SQL in test_metrics_neighborhoods.py (_held_up).
+
+def _growers(expected: list) -> list:
+    return [(name, pct) for name, _, pct in expected if pct > 0]
+
+
+def test_ac16_held_up_headline_counts_growers_all_boroughs(engine):
+    from dashboard import metrics
+    from dashboard.screens.neighborhoods import held_up_headline
+
+    expected = _held_up(engine)
+    growers = _growers(expected)
+    assert len(expected) == 10
+    assert [(n, round(p, 1)) for n, p in growers] == [("West Concourse", 34.5)]
+    next_best = expected[len(growers)]
+    assert (next_best[0], round(next_best[2], 1)) == ("Jamaica", -5.0)
+
+    text_ = held_up_headline(metrics.neighborhood_revenue_held_up(engine), "")
+    assert text_.startswith("West Concourse held up best: revenue +34.5%")
+    assert f"{len(growers)} of {len(expected)}" in text_
+    assert "Jamaica" in text_ and "-5.0%" in text_
+
+
+def test_ac16_held_up_headline_none_grew_queens(engine):
+    from dashboard import metrics
+    from dashboard.screens.neighborhoods import held_up_headline
+
+    expected = _held_up(engine, "Queens")
+    assert _growers(expected) == []
+    assert (expected[0][0], round(expected[0][2], 1)) == ("Jamaica", -5.0)
+
+    queens = metrics.neighborhood_revenue_held_up(engine, borough="Queens")
+    text_ = held_up_headline(queens, " in Queens")
+    assert f"none of the {len(expected)}" in text_.lower()
+    assert "in Queens" in text_
+    assert "grew" in text_
+    assert "Jamaica fell least" in text_ and "-5.0%" in text_
+    assert "held up best" not in text_
+
+
+def test_ac16_held_up_headline_on_screen_all_boroughs(app, engine):
+    open_neighborhoods(app)
+    expected = _held_up(engine)
+    shown = headlines(app)
+    assert f"{len(_growers(expected))} of {len(expected)}" in shown
+    assert "West Concourse held up best: revenue +34.5%" in shown
+    assert "Jamaica" in shown and "-5.0%" in shown
+
+
+def test_ac16_held_up_headline_on_screen_queens(app, engine):
+    open_neighborhoods(app)
+    choose_borough(app, "Queens")
+    expected = _held_up(engine, "Queens")
+    shown = headlines(app)
+    assert f"none of the {len(expected)}" in shown.lower()
+    assert "Jamaica fell least" in shown and "-5.0%" in shown

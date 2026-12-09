@@ -147,6 +147,19 @@ def show_held_up(held_up: pd.DataFrame, place: str) -> None:
     charts.show(charts.ranked_bar(bars, "Neighborhood", "Revenue change", kind="percent"))
 
 
+def held_up_headline(held_up: pd.DataFrame, place: str = "") -> str:
+    """Question 4's headline, saying how many of the listed neighborhoods grew
+    revenue (AC-16), so "held up best" is not read as growth.
+
+    `held_up` is the list as metrics.neighborhood_revenue_held_up gives it, best
+    first. When some grew, it keeps the opening "<best> held up best: revenue
+    +34.5%", says how many of the list grew ("1 of 10"), and names the next best
+    with its change. When none grew, it says none of the list grew{place} and
+    names the one that fell least with its change.
+    """
+    raise NotImplementedError("Issue #54")
+
+
 def show_too_few_trips(place: str) -> None:
     """Questions 4 and 5, in a borough where no neighborhood has enough trips."""
     charts.headline(f"No neighborhood{place} had enough trips to judge its revenue")
