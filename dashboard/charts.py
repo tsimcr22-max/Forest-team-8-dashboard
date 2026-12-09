@@ -151,12 +151,15 @@ def ranked_bar(
 
 
 def trend_line(
-    df: pd.DataFrame, date: str, value: str, kind: str = "money", label: str = "last"
+    df: pd.DataFrame, date: str, value: str, kind: str = "money", label: str = "last",
+    zero_line: bool = False,
 ) -> go.Figure:
     """Change over time: one line in the accent color.
 
     label: which values are written on the line: "last" (the latest), "peak"
     (the highest), or "all" (every point, for a handful of points).
+    zero_line: stretch the scale to include 0 and draw a gray line across at 0,
+    so a reader sees at once which side of zero every point sits on.
     """
     data = df.sort_values(date)
     d3 = _D3[_kind(kind, data[value].abs().max())]
@@ -179,6 +182,9 @@ def trend_line(
     fig.update_xaxes(title=None, showgrid=False)
     axis = ",.1~f" if kind == "rate" else d3  # 100, not 100.0, on the axis
     fig.update_yaxes(title=None, tickformat=axis, gridcolor="#ECEEF1")
+    if zero_line:
+        fig.update_yaxes(rangemode="tozero")
+        fig.add_hline(y=0, line={"color": MUTED, "width": 1})
     fig = _house(fig, height=320)
     if label != "last":
         fig.update_layout(margin_t=30)  # room for a label above the highest point

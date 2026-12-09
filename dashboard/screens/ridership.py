@@ -88,4 +88,4 @@ def show_monthly(monthly: pd.DataFrame, pace: pd.Series) -> None:
         "Month": pd.to_datetime(monthly[["year", "month"]].assign(day=1)),
         "Change": monthly["change_pct"] / 100,
     })
-    charts.show(charts.trend_line(line, "Month", "Change", kind="percent"))
+    charts.show(charts.trend_line(line, "Month", "Change", kind="percent", zero_line=True))
