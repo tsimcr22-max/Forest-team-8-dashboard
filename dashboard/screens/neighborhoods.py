@@ -136,15 +136,41 @@ def show_held_up(held_up: pd.DataFrame, place: str) -> None:
         "Neighborhood": held_up["neighborhood"],
         "Revenue change": held_up["change_pct"] / 100,
     })
-    best = bars.iloc[0]
-    plus = "+" if best["Revenue change"] > 0 else ""
     charts.headline(
-        f"{best['Neighborhood']} held up best: revenue "
-        f"{plus}{charts.fmt(best['Revenue change'], 'percent')}",
+        held_up_headline(held_up, place),
         f"The {len(bars)} pickup neighborhoods{place} with the best revenue change, "
         "January–September 2026 against 2023, among those with at least 1,000 trips in "
         f"January–September 2023. {MYLE_LABEL}")
     charts.show(charts.ranked_bar(bars, "Neighborhood", "Revenue change", kind="percent"))
+
+
+def held_up_headline(held_up: pd.DataFrame, place: str = "") -> str:
+    """Question 4's headline, saying how many of the listed neighborhoods grew
+    revenue (AC-16), so "held up best" is not read as growth.
+
+    `held_up` is the list as metrics.neighborhood_revenue_held_up gives it, best
+    first. When some grew, it keeps the opening "<best> held up best: revenue
+    +34.5%", says how many of the list grew ("1 of 10"), and names the next best
+    with its change. When none grew, it says none of the list grew{place} and
+    names the one that fell least with its change.
+    """
+    change = held_up["change_pct"] / 100
+    names = list(held_up["neighborhood"])
+    grew = int((change > 0).sum())
+
+    def signed(value: float) -> str:
+        return ("+" if value > 0 else "") + charts.fmt(value, "percent")
+
+    listed = f"{len(names)} neighborhoods{place}"
+    best = signed(change.iloc[0])
+    if grew == 0:
+        return f"None of the {listed} grew revenue; {names[0]} fell least: {best}"
+    only = "only " if grew == 1 else ""
+    text = f"{names[0]} held up best: revenue {best}; {only}{grew} of {listed} grew revenue"
+    # The list is best first, so the growers lead it and the next best sits right after them.
+    if grew < len(names):
+        text += f", and the next best, {names[grew]}, changed {signed(change.iloc[grew])}"
+    return text
 
 
 def show_too_few_trips(place: str) -> None:
