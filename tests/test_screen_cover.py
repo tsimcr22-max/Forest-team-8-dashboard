@@ -55,7 +55,9 @@ def test_cover_names_the_database(app):
 
 
 def test_cover_shows_the_brief_word_for_word(app):
-    text = page_text(app)
+    # The brief is drawn as HTML, not Markdown, so its blank lines (the one after
+    # the subject line included) stay on screen. Change approved by Chris Tsimbinos.
+    text = html.unescape("\n".join(h.proto.body for h in app.get("html")))
     brief = BRIEF.read_text(encoding="utf-8").strip()
     assert brief in text
 
