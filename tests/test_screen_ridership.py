@@ -153,6 +153,44 @@ def test_ac3_monthly_change_on_screen(app, monthly_change):
     assert "-4.7%" in tile_values(app)
 
 
+def chart_with(app: AppTest, points: int) -> dict:
+    """The full Plotly spec of the chart with this many points."""
+    for chart in app.get("plotly_chart"):
+        spec = json.loads(chart.proto.spec)
+        if len(numbers(spec["data"][0]["y"])) == points:
+            return spec
+    pytest.fail(f"No chart with {points} points on screen")
+
+
+def test_ac17_monthly_chart_scale_includes_zero_line(app, monthly_change):
+    """Issue #55: the 0% line shows Ellen every month is still below the year before."""
+    assert_ridership_is_open(app)
+    spec = chart_with(app, points=33)
+    changes = numbers(spec["data"][0]["y"])
+
+    # Every month sits below 0%, on screen and in the independent database answer.
+    assert len(monthly_change) == 33
+    assert all(change < 0 for change in monthly_change.values())
+    assert all(change < 0 for change in changes)
+    assert f"{monthly_change[(2026, 9)]:.1f}%" == "-4.7%"
+
+    # The scale reaches 0%: either a fixed range that spans it or one drawn from zero.
+    yaxis = spec["layout"].get("yaxis", {})
+    span = yaxis.get("range")
+    reaches_zero = (span is not None and min(span) <= 0 <= max(span)) or \
+        yaxis.get("rangemode") == "tozero"
+    assert reaches_zero, f"The monthly chart's scale does not include 0% (axis: {yaxis})"
+
+    # A flat reference line is drawn across the chart at 0%.
+    at_zero = [s for s in spec["layout"].get("shapes", [])
+               if s.get("type", "line") == "line" and s.get("y0") == 0 and s.get("y1") == 0
+               and str(s.get("yref", "y")).startswith("y")]
+    assert at_zero, "No reference line at 0% on the monthly chart"
+
+    # And every month is drawn below that line.
+    assert max(changes) < 0
+
+
 def test_ac4_speeding_up_on_screen(app, monthly_change):
     assert_ridership_is_open(app)
     latest = sum(monthly_change[(2026, m)] for m in (7, 8, 9)) / 3
