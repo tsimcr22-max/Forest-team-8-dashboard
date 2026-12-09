@@ -118,10 +118,11 @@ def ranked_bar(
     order: the items to show, top to bottom, in place of ranking by this chart's own
     values, so a chart beside another can keep that chart's rows (Issue #53).
     """
-    if order is not None:
-        raise NotImplementedError("Issue #53")
-    data = df.nlargest(top, value)
-    focus = highlight if highlight is not None else data.iloc[0][label]
+    if order is None:
+        data = df.nlargest(top, value)
+    else:
+        data = df.set_index(label).loc[order].reset_index()
+    focus = highlight if highlight is not None else data.loc[data[value].idxmax(), label]
     focus = [focus] if isinstance(focus, str) else list(focus)
     colors = [ACCENT if item in focus else NEUTRAL for item in data[label]]
     d3 = _D3[_kind(kind, data[value].abs().max())]
@@ -136,7 +137,10 @@ def ranked_bar(
         cliponaxis=False,
         hovertemplate=f"%{{y}}: %{{x:{d3}}}<extra></extra>",
     )
-    fig.update_yaxes(categoryorder="total ascending", title=None)
+    if order is None:
+        fig.update_yaxes(categoryorder="total ascending", title=None)
+    else:  # Plotly draws the first category at the bottom, so the list goes in reversed.
+        fig.update_yaxes(categoryorder="array", categoryarray=list(reversed(order)), title=None)
     fig.update_xaxes(visible=False, rangemode="tozero")
     if low < 0:
         # Dollar and count labels run longer than percentages.
