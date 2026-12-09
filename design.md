@@ -250,7 +250,12 @@ a number, so the charts read exactly as before. We added an "At a glance"
 screen that puts the strongest and weakest findings side by side (where
 revenue held up, where trips were lost, and which neighborhoods and hours earn
 15% or more below the company's revenue per mile), worded as findings, because
-the recommendation is Ellen's to make. Last, we polished for a ten-minute slot:
+the recommendation is Ellen's to make. We added a Borough map, after our
+`nyc-map.html` design, so Ellen can see the city by borough: she clicks a
+borough, or one of the buttons under the map, and it zooms in while the panel
+beside it shows that borough's trips, average fare, average distance and tip
+rate against the NYC average, its trips by hour with the peak marked, and its
+five busiest pickup zones. Last, we polished for a ten-minute slot:
 labels wrap instead of cutting off, the Hours tile names 5 a.m. and 6 a.m.
 instead of counting them, and every new screen opens at its top. We tried a
 "meeting mode" with Back and Next buttons and dropped it.
