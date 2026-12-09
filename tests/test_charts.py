@@ -41,6 +41,32 @@ def test_ranked_bar_keeps_only_the_top_items():
     assert list(fig.data[0].y) == ["South", "East"]
 
 
+def drawn_order(spec: dict) -> list[str]:
+    """A ranked bar chart's labels as the viewer reads them, top to bottom.
+
+    spec is the chart as JSON ({"data": ..., "layout": ...}). Plotly draws the
+    first category at the bottom of a horizontal bar chart.
+    """
+    from tests.test_screen_ridership import numbers
+
+    bars, yaxis = spec["data"][0], spec["layout"].get("yaxis", {})
+    labels, sizes = numbers(bars["y"]), numbers(bars["x"])
+    how = yaxis.get("categoryorder", "trace")
+    if how == "array":
+        return list(reversed(yaxis["categoryarray"]))
+    if how == "total ascending":
+        return [name for name, _ in sorted(zip(labels, sizes), key=lambda p: -p[1])]
+    return list(reversed(labels))
+
+
+def test_ac15_ranked_bar_keeps_a_given_order():
+    import json
+
+    order = ["West", "South", "North", "East"]  # not the order of sales
+    fig = charts.ranked_bar(REGIONS, "region", "sales", order=order)
+    assert drawn_order(json.loads(fig.to_json())) == order
+
+
 def test_trend_line_labels_the_latest_value():
     months = pd.DataFrame(
         {"month": pd.to_datetime(["2026-02-01", "2026-01-01"]), "orders": [120, 100]}

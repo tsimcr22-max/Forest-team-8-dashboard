@@ -106,6 +106,7 @@ def ranked_bar(
     kind: str = "money",
     highlight: str | list[str] | None = None,
     top: int = 10,
+    order: list[str] | None = None,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
@@ -113,7 +114,12 @@ def ranked_bar(
     the rest stay neutral. Each bar carries its value, so the chart needs no
     axis numbers or gridlines. When some percentages are negative, gains carry
     a plus, and the chart leaves room on the left for the labels.
+
+    order: the items to show, top to bottom, in place of ranking by this chart's own
+    values, so a chart beside another can keep that chart's rows (Issue #53).
     """
+    if order is not None:
+        raise NotImplementedError("Issue #53")
     data = df.nlargest(top, value)
     focus = highlight if highlight is not None else data.iloc[0][label]
     focus = [focus] if isinstance(focus, str) else list(focus)

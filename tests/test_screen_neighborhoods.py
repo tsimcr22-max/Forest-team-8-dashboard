@@ -214,3 +214,21 @@ def test_bronx_names_both_tied_neighborhoods_and_explains_the_gain(app, engine):
     assert losses["West Concourse"][1] > 0
     assert "Melrose South and West Concourse lost the most trips in the Bronx" in headlines(app)
     assert "A negative revenue figure is a gain." in captions(app)
+
+
+def test_ac15_revenue_bars_follow_trips_order(app, engine):
+    """Issue #53: each neighborhood sits on the same row in both loss charts."""
+    from tests.test_charts import drawn_order
+
+    open_neighborhoods(app)
+    expected = _losses_top10(engine)  # independent SQL, most trips lost first
+    specs = [json.loads(c.proto.spec) for c in app.get("plotly_chart")]
+    trips_chart, revenue_chart = [s for s in specs if s["data"][0]["type"] == "bar"][:2]
+    trips_rows, revenue_rows = drawn_order(trips_chart), drawn_order(revenue_chart)
+
+    assert trips_rows == [name for name, _, _ in expected]
+    assert revenue_rows == trips_rows, "revenue bars are not in the trips-lost order"
+
+    name, trips, revenue = expected[3]
+    assert (name, trips, round(revenue)) == ("Morningside Heights", -16_563, -277_009)
+    assert trips_rows[3] == revenue_rows[3] == "Morningside Heights"
