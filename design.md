@@ -65,7 +65,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 │ Change in trips from the same month a year earlier, Jan 2024–Sep 2026│
 │ Below 0% means fewer trips than a year earlier. Lately is the        │
 │ average for Jul–Sep 2026; before is Apr–Jun 2026.                    │
-│   ╲╱╲__╱╲___╱‾╲_╱‾‾ -4.7%                [line, 33 months]           │
+│   ╲╱╲__╱╲___╱‾╲_╱‾‾ -4.7%                [33 months, gray 0% line]   │
 │   Q2 · charts.trend_line (percent)                                   │
 └──────────────────────────────────────────────────────────────────────┘
 ```
