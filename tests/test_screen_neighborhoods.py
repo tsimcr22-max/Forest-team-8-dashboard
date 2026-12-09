@@ -166,7 +166,7 @@ def test_ac8_queens_filter(app, engine):
     assert (expected[0][0], round(expected[0][2], 1)) == ("Jamaica", -5.0)
     assert list(held_up) == [name for name, _, _ in expected]  # best first
     assert held_up == pytest.approx({name: pct / 100 for name, _, pct in expected})
-    assert "Jamaica held up best: revenue -5.0%" in headlines(app)
+    assert "Jamaica fell least: -5.0%" in headlines(app)
 
     # None flagged, the screen says so, and the company figure does not move.
     company = _company(engine)
