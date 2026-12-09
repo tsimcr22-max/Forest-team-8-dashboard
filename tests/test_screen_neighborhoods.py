@@ -292,3 +292,30 @@ def test_ac16_held_up_headline_on_screen_queens(app, engine):
     shown = headlines(app)
     assert f"none of the {len(expected)}" in shown.lower()
     assert "Jamaica fell least" in shown and "-5.0%" in shown
+
+
+def test_ac16_held_up_headline_edge_cases():
+    """AC-16's wording on small made-up lists (review finding 2 and 3 on #61)."""
+    import pandas as pd
+    from dashboard.screens.neighborhoods import held_up_headline
+
+    def listing(*rows):
+        return pd.DataFrame(rows, columns=["neighborhood", "change_pct"])
+
+    # A 0.0% change is not growth: none grew, and the one at 0.0% fell least.
+    flat = held_up_headline(listing(("A", 0.0), ("B", -2.0)), " in Brooklyn")
+    assert flat == "None of the 2 neighborhoods in Brooklyn grew revenue; A fell least: 0.0%"
+
+    # Several grew: no "only", and the next best is the first that did not grow.
+    two = held_up_headline(listing(("A", 12.0), ("B", 3.0), ("C", -1.5)))
+    assert two.startswith("A held up best: revenue +12.0%; 2 of 3 neighborhoods grew revenue")
+    assert "only" not in two
+    assert "the next best, C, changed -1.5%" in two
+
+    # One grew: "only", and the next best with its own number.
+    one = held_up_headline(listing(("A", 5.0), ("B", -4.0), ("C", -9.0)))
+    assert "only 1 of 3 neighborhoods grew revenue, and the next best, B, changed -4.0%" in one
+
+    # All grew: there is no next best to name.
+    every = held_up_headline(listing(("A", 8.0), ("B", 1.0)))
+    assert every == "A held up best: revenue +8.0%; 2 of 2 neighborhoods grew revenue"
