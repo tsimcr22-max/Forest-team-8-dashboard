@@ -91,7 +91,11 @@ dashboard is finished, the team makes the look its own in Make it yours
 │                  ││  ██████   ...        │  ██████   ...        (top 10) │
 │                  ││  Q3 · two charts.ranked_bar side by side             │
 │                  │├──────────────────────────────────────────────────────┤
-│                  ││ West Concourse held up best: revenue +34.5%          │
+│                  ││ West Concourse held up best: revenue +34.5%; only 1  │
+│                  ││ of 10 neighborhoods grew revenue, and the next best, │
+│                  ││ Jamaica, changed -5.0%                               │
+│                  ││  (none grew → "None of the 10 neighborhoods in       │
+│                  ││  Queens grew revenue; Jamaica fell least: -5.0%")    │
 │                  ││ Revenue change, Jan–Sep 2026 vs 2023, neighborhoods  │
 │                  ││ with ≥1,000 trips in 2023; part estimated            │
 │                  ││  ████████ West Concourse +34.5%                      │
