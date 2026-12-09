@@ -120,6 +120,7 @@ def show_losses(losses: pd.DataFrame, place: str) -> None:
         f"The {len(bars)} pickup neighborhoods{place} that lost the most trips, "
         f"January–September 2026 against 2023.{gained} {MYLE_LABEL}")
     # Both charts keep the trips-lost order, so each neighborhood sits on the same row.
+    # The stable sort keeps tied neighborhoods in a fixed order; do not drop it.
     rows = list(bars.sort_values("Trips lost", ascending=False, kind="stable")["Neighborhood"])
     for column, value, kind in zip(st.columns(2), ["Trips lost", "Revenue lost"],
                                    ["count", "money"]):

@@ -116,7 +116,8 @@ def ranked_bar(
     a plus, and the chart leaves room on the left for the labels.
 
     order: the items to show, top to bottom, in place of ranking by this chart's own
-    values, so a chart beside another can keep that chart's rows (Issue #53).
+    values, so a chart beside another can keep that chart's rows (Issue #53). It must
+    name items that are in df, each once, and it overrides top: every item named is drawn.
     """
     if order is None:
         data = df.nlargest(top, value)
