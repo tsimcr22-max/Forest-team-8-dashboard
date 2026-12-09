@@ -21,11 +21,26 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 2. Neighborhoods | Q3 Top 10 neighborhoods by trips lost, with revenue lost | Two ranked bars side by side, trips lost and revenue lost (`charts.ranked_bar`); the top loser in the accent color | Ranked list; both losses at a glance | Biggest loser (trips lost) · Best held up (revenue % change) · Neighborhoods flagged · Company revenue per mile |
 | 2. Neighborhoods | Q4 Top 10 qualifying neighborhoods by revenue % change | Ranked bars (`charts.ranked_bar`, kind percent) | Ranked list | (shared) |
 | 2. Neighborhoods | Q5 Qualifying neighborhoods ≤ 85% of company revenue per mile | Table: neighborhood · borough · revenue per mile · % below company (`st.dataframe`); `charts.nothing_to_show` when none | Short list of exact values | (shared) |
-| 3. Hours and days | Q6 Average trips per day by hour | Line across the 24 hours, the peak labeled (`charts.trend_line`, kind rate, label peak) | Shape of the day | Busiest hour (trips a day) · Busiest weekday (vs quietest) · Hours flagged · Company revenue per mile |
+| 3. Hours and days | Q6 Average trips per day by hour | Line across the 24 hours, the peak labeled (`charts.trend_line`, kind rate, label peak) | Shape of the day | Busiest hour (trips a day) · Busiest weekday (vs quietest) · Flagged hours, by name · Company revenue per mile |
 | 3. Hours and days | Q7 Average trips per day by weekday | Ranked bars (`charts.ranked_bar`, kind rate) | Busiest day at the top | (shared) |
 | 3. Hours and days | Q8 Hours ≤ 85% of company revenue per mile | Table: hour · revenue per mile · % below company (`st.dataframe`) | Two rows of exact values | (shared) |
 | 4. Congestion fee | Q9 Lower Manhattan vs elsewhere, yearly % change 2024–2026 | Table: year · lower Manhattan · elsewhere · gap (points) · verdict, with a note that it does not prove the fee caused it (`st.dataframe`) | Every required number and the verdict in one place | 2026 lower Manhattan change (vs elsewhere) · 2026 gap and verdict · Share of trips 2026 (vs 2024) · Share of revenue 2026 (vs 2024) |
 | 4. Congestion fee | Q10 Lower Manhattan share of trips and revenue, 2024 and 2026 | Percent bars, four bars (`charts.ranked_bar`, kind percent) | Shares of a whole: bars, not a pie | (shared) |
+
+### Cover (where the app opens)
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ STREETFARE CABS · DATABASE STREETFARE · STRATEGY REVIEW, DECEMBER 9  │
+│ -35.3%                                     (very large, loss red)    │
+│ fewer trips in January–September 2026 than in 2023.                  │
+│ 590,169 trips in 2023 → 381,870 in 2026.                             │
+├──────────────────────────────────────────────────────────────────────┤
+│ The question we were asked                                           │
+│ ▌ Ellen's email, word for word                                       │
+│   charts.hero_number · charts.brief_card                             │
+└──────────────────────────────────────────────────────────────────────┘
+```
 
 ### Screen 1: Ridership trend
 
@@ -96,7 +111,8 @@ dashboard is finished, the team makes the look its own in Make it yours
 Borough filter: a map of the five boroughs, each titled, in place of a dropdown. It sits on
 the screen itself, under the title (not in the sidebar), and zooms into the clicked borough.
 Hovering names the borough, clicking filters the screen (the chosen one in the
-accent color), and "Show all boroughs" resets it. `charts.borough_filter`.
+accent color, its name in navy with a white edge), and "Show all boroughs"
+resets it. `charts.borough_filter`.
 Approved by Karis Avant (Spec Lead), 2026-12-02.
 
 ### Screen 3: Hours and days
@@ -106,10 +122,10 @@ Approved by Karis Avant (Spec Lead), 2026-12-02.
 │ Hours and days                                        (no filters)   │
 │ The 5 p.m. hour and Thursdays are busiest; 5–6 a.m. earn too little. │
 ├─────────────────┬─────────────────┬─────────────────┬────────────────┤
-│ Busiest hour    │ Busiest day     │ Not worth the   │ Company        │
-│ 5 p.m.          │ Thursday        │ effort          │ revenue/mile   │
-│ 108.7 trips/day │ 1,600.6/day     │ 2 hours         │ $6.12          │
-│                 │ vs Sun 1,111.3  │                 │                │
+│ Busiest hour    │ Busiest day     │ Hours earning   │ Company        │
+│ 5 p.m.          │ Thursday        │ 15%+ below      │ revenue/mile   │
+│ 108.7 trips/day │ 1,600.6/day     │ company rev/mile│ $6.12          │
+│                 │ vs Sun 1,111.3  │ 5 a.m. and 6 a.m│                │
 ├─────────────────┴─────────────────┴─────────────────┴────────────────┤
 │ Trips peak at 5 p.m., 108.7 a day                                    │
 │ Average trips per day by pickup hour, Jan–Sep 2026                   │
@@ -167,11 +183,46 @@ Approved by Karis Avant (Spec Lead), 2026-12-02.
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
+### At a glance (last screen)
+
+Findings, not a recommendation. Every figure is one another screen's metric
+already gives.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ At a glance                                           (no filters)   │
+│ Where the business held up, and where it didn't                      │
+├──────────────────────┬──────────────────────┬────────────────────────┤
+│ Held up              │ Lost the most        │ Below company revenue  │
+│ (accent edge)        │ (red edge)           │ per mile (gray edge)   │
+│ Top 3 by revenue     │ Top 3 by trips lost, │ Neighborhoods and      │
+│ change; busiest day; │ with the revenue     │ hours 15% or more      │
+│ 3 busiest hours      │ each lost            │ below                  │
+├──────────────────────┴──────────────────────┴────────────────────────┤
+│ Lower Manhattan, 2026: share of trips and revenue, and the gap       │
+│   three charts.finding_card side by side                             │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
 ---
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We wanted Ellen to feel the stakes the moment the dashboard opens, so it now
+opens on one number: trips are down 35.3% since 2023, with her own email
+underneath, word for word, so every screen that follows reads as an answer to
+what she asked. We dressed the dashboard as Streetfare's own tool rather than a
+class project: a night-navy sidebar with the STREETFARE name, a taxi-yellow
+checker stripe like the one on a cab door, and a yellow cab that drives across
+the page each time she changes screen. Yellow frames the page but never carries
+a number, so the charts read exactly as before. We added an "At a glance"
+screen that puts the strongest and weakest findings side by side (where
+revenue held up, where trips were lost, and which neighborhoods and hours earn
+15% or more below the company's revenue per mile), worded as findings, because
+the recommendation is Ellen's to make. Last, we polished for a ten-minute slot:
+labels wrap instead of cutting off, the Hours tile names 5 a.m. and 6 a.m.
+instead of counting them, and every new screen opens at its top. We tried a
+"meeting mode" with Back and Next buttons and dropped it.
 
 ---
 
@@ -192,8 +243,15 @@ change, with this file updated in the same commit.
   show the most recent complete period.
 - The cover page, where the app opens, is the exception to the rules above:
   it shows the database's name and the stakeholder brief, word for word, and
-  needs no takeaway, headline numbers, or filters. How it looks is the
-  team's, from Make it yours.
+  needs no takeaway, headline numbers, or filters. Ours opens on one large
+  number, the change in trips since 2023.
+- At a glance, the last screen, is the other exception: cards of findings in
+  place of headline numbers and charts.
+- Every page carries the Streetfare frame: a navy sidebar with the STREETFARE
+  name, and a navy and yellow checker stripe (`charts.screen_selector_style`).
+- Changing screen opens the new one at its top, and a cab drives by once. It
+  is hidden for viewers who ask their computer for less motion.
+- Number tile labels and values wrap; they never end in "...".
 
 ### Choosing a chart
 
@@ -229,11 +287,13 @@ the chart with the team before building it, and add a row here.
 
 ### Color
 
-- One accent color for what the headline is about; neutral gray for
-  everything else; red only for a loss or a miss.
+- One accent color (blue, #1B4A9C) for what the headline is about; neutral
+  gray for everything else; red only for a loss or a miss.
+- Night navy (#14213D) and taxi yellow (#F7B500) are the brand. They frame the
+  page; yellow never carries data and is never text on white.
 - A category keeps the same color on every chart.
 - Color never carries a meaning alone: the headline or a label says it too.
-- Nothing decorative: no 3-D, no background images, gridlines only where
+- Nothing decorative on a chart: no 3-D, no background images, gridlines only where
   reading a value needs them.
 
 ### When there is nothing to show

@@ -14,6 +14,8 @@ fraction such as 0.123), "points" (-5.4 points, a difference between two
 percentages, given in points).
 """
 
+import base64
+import html
 import json
 from pathlib import Path
 
@@ -25,10 +27,19 @@ import streamlit as st
 # The accent marks what the headline is about; everything else is neutral.
 # Red is kept for a loss or a miss. The accent matches primaryColor in
 # .streamlit/config.toml.
-ACCENT = "#1F5FA8"
+ACCENT = "#1B4A9C"
 NEUTRAL = "#B4BAC1"
 NEGATIVE = "#B23B3B"
 TEXT = "#1F2933"
+
+# The Streetfare brand (Make it yours, #25): taxi yellow and night navy frame
+# the page (sidebar, checker stripe, cover). Yellow is never text on white,
+# and never carries data; charts keep the accent, neutral and red above.
+TAXI_YELLOW = "#F7B500"
+NIGHT_NAVY = "#14213D"
+ACCENT_TINT = "#DDE5F3"
+CHECKER = (f"repeating-conic-gradient({NIGHT_NAVY} 0 25%, {TAXI_YELLOW} 0 50%) "
+           "0 0 / 12px 12px")
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
@@ -66,7 +77,9 @@ def kpi_row(tiles: list[dict]) -> None:
     value), "delta_kind" (when the change is another kind, such as "points"
     between two percentages), "versus" (what it is compared with, such as "vs
     last year"), "signed" (True writes a plus on a gain) and "unit" (words
-    written after the value, such as "hours" or "trips/day").
+    written after the value, such as "hours" or "trips/day"). Kind "text"
+    shows the value as written ("5 a.m. and 6 a.m."), for a tile that names
+    things instead of counting them.
     """
     for column, tile in zip(st.columns(len(tiles)), tiles):
         delta = None
@@ -76,8 +89,11 @@ def kpi_row(tiles: list[dict]) -> None:
             delta = sign + _PY[precision].format(abs(float(tile["delta"])))
             if tile.get("versus"):
                 delta += f" {tile['versus']}"
-        plus = "+" if tile.get("signed") and float(tile["value"]) > 0 else ""
         unit = f" {tile['unit']}" if tile.get("unit") else ""
+        if tile["kind"] == "text":
+            column.metric(tile["label"], str(tile["value"]) + unit, delta, delta_color="off")
+            continue
+        plus = "+" if tile.get("signed") and float(tile["value"]) > 0 else ""
         # Gray comparisons: the house colors have no green, and the sign says the direction.
         column.metric(tile["label"], plus + fmt(tile["value"], tile["kind"]) + unit, delta,
                       delta_color="off")
@@ -174,39 +190,72 @@ def nothing_to_show(what: str = "these filters", note: str = "") -> None:
 def _house(fig: go.Figure, height: int) -> go.Figure:
     fig.update_layout(
         height=height,
-        margin={"l": 0, "r": 60, "t": 10, "b": 0},
+        margin={"l": 10, "r": 90, "t": 20, "b": 10},
         plot_bgcolor="white",
         paper_bgcolor="white",
         font={"color": TEXT, "size": 14},
         showlegend=False,
     )
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
     return fig
 
 
 def screen_selector_style():
-    """Draws the sidebar's screen choices as rectangles that grow on hover."""
-    st.html("""<style>
+    """The Streetfare frame: navy sidebar with the wordmark, screens as cab-yellow
+    choices, and a checker stripe along the top of every page."""
+    st.html(f"""<style>
     [data-testid="stSidebar"] [data-testid="stElementContainer"]:has([role="radiogroup"]),
     [data-testid="stSidebar"] .stRadio,
-    [data-testid="stSidebar"] .stRadio > div { width: 100% !important; }
-    [data-testid="stSidebar"] [role="radiogroup"] {
-        gap: 0.6rem; width: 100%; align-items: stretch;
-    }
+    [data-testid="stSidebar"] .stRadio > div {{ width: 100% !important; }}
+    [data-testid="stSidebar"] [role="radiogroup"] {{
+        gap: 0.55rem; width: 100%; align-items: stretch;
+        padding: 0 0.35rem; box-sizing: border-box;
+    }}
     /* hide the round dot: the part of each choice that holds no text */
-    [data-testid="stSidebar"] [role="radiogroup"] label div:not(:has(p)) { display: none; }
-    [data-testid="stSidebar"] [role="radiogroup"] label {
+    [data-testid="stSidebar"] [role="radiogroup"] label div:not(:has(p)) {{ display: none; }}
+    [data-testid="stSidebar"] [role="radiogroup"] label {{
         width: 100%; box-sizing: border-box; margin: 0;
         padding: 0.8rem 0.9rem; cursor: pointer;
-        background: #FFFFFF; border: 1px solid #CBD2D9; border-radius: 6px;
+        background: transparent; border: 1px solid #3A4A6B; border-radius: 6px;
         transition: transform 0.15s ease, background 0.15s ease;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label:hover { transform: scale(1.08); background: #DCEBFA; }
-    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
-        border: 2px solid #1F5FA8;
-        background: #DCEBFA;
-    }
-    [data-testid="stSidebar"] [role="radiogroup"] label p { font-weight: 700; font-size: 1.15rem; }
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover {{
+        transform: scale(1.03); background: #22345C;
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
+        border: 2px solid {TAXI_YELLOW}; background: {TAXI_YELLOW};
+    }}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {{ color: {NIGHT_NAVY}; }}
+    [data-testid="stSidebar"] [role="radiogroup"] label p {{
+        font-weight: 700; font-size: 1.05rem; line-height: 1.25; white-space: normal;
+    }}
+    /* Number tiles: long labels and values wrap instead of ending in "..." */
+    [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] *,
+    [data-testid="stMetricValue"], [data-testid="stMetricValue"] *,
+    [data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {{
+        white-space: normal !important; overflow: visible !important;
+        text-overflow: clip !important; overflow-wrap: anywhere;
+    }}
+    [data-testid="stMetricLabel"] p {{ font-size: 0.95rem; line-height: 1.3; }}
+    [data-testid="stMetricValue"] {{ font-size: 1.75rem; line-height: 1.15; }}
+    /* Headlines wrap cleanly and keep a little air under them */
+    [data-testid="stMainBlockContainer"] h1 {{ line-height: 1.15; overflow-wrap: break-word; }}
+    [data-testid="stMainBlockContainer"] h3 {{ line-height: 1.3; overflow-wrap: break-word;
+        padding-bottom: 0.2rem; }}
+    [data-testid="stHeader"]::after {{
+        content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
+        background: {CHECKER};
+    }}
     </style>""")
+    st.sidebar.html(f"""
+    <div style="padding: 0.2rem 0 1rem 0;">
+      <div style="height: 12px; background: {CHECKER}; margin-bottom: 0.7rem;"></div>
+      <div style="font-size: clamp(1.3rem, 2.1vw, 1.9rem); font-weight: 700; letter-spacing: 0.05em;
+                  color: #FFFFFF; line-height: 1.1; white-space: nowrap;">STREET<span style="color: {TAXI_YELLOW};">FARE</span></div>
+      <div style="font-size: 0.95rem; color: #C9D1E0; margin-top: 0.35rem;">
+        Cabs · Ridership review, 2023–2026</div>
+    </div>""")
 
 
 # Where each borough's title sits on the map (longitude, latitude).
@@ -246,11 +295,13 @@ svg { display: block; width: 100%; height: 440px; overflow: hidden; }
 .boro path { fill: #CBD2D9; stroke: #FFFFFF; stroke-width: 1.5; vector-effect: non-scaling-stroke;
              transition: fill 0.15s ease; }
 .boro text { font-weight: 700; fill: #000000; text-anchor: middle; pointer-events: none; }
-.boro.chosen path { fill: #1F5FA8; }
-.boro.chosen text { fill: #FFFFFF; }
+.boro.chosen path { fill: #1B4A9C; }
 .boro:hover, .boro:focus-visible { transform: scale(1.05); }
 .boro:hover path, .boro:focus-visible path { fill: #7FA8D6; }
 .boro:hover text, .boro:focus-visible text { fill: #000000; }
+/* Last, so it also holds on hover: a white edge keeps the name readable past the borough's shape. */
+.boro.chosen text { fill: #14213D; stroke: #FFFFFF; stroke-width: 0.33em; stroke-linejoin: round;
+                    paint-order: stroke; }
 """
 
 _MAP_JS = """
@@ -331,3 +382,131 @@ def borough_filter():
 
 def _clear_borough(key):
     del st.session_state[key]
+
+
+def hero_number(eyebrow: str, value: str, meaning: str, detail: str = "", loss: bool = False) -> None:
+    """The cover's one big number, with what it means written under it.
+
+    eyebrow: a small line above (who and what this is about).
+    value: the number, already written the house way ("-35.3%").
+    meaning: the sentence that says what the number is.
+    detail: the figures it comes from, in small type.
+    loss: True draws the number in the loss red.
+    """
+    color = NEGATIVE if loss else ACCENT
+    st.markdown(
+        f"""
+<div style="padding: 2.5rem 0 1.5rem 0;">
+  <div style="font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase;
+              color: #5F6B76;">{html.escape(eyebrow)}</div>
+  <div style="font-size: clamp(4rem, 12vw, 10rem); font-weight: 700; line-height: 1.05; white-space: nowrap;
+              color: {color}; margin: 0.4rem 0 0.6rem 0;">{html.escape(value)}</div>
+  <div style="font-size: clamp(1.2rem, 2vw, 1.6rem); font-weight: 500; line-height: 1.35; color: {TEXT};">{html.escape(meaning)}</div>
+  <div style="font-size: 1rem; color: #5F6B76; margin-top: 0.4rem;">{html.escape(detail)}</div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+
+
+def brief_card(title: str, text: str) -> None:
+    """A stakeholder brief shown word for word, line breaks kept, in a framed card."""
+    st.markdown(f"#### {title}")
+    st.markdown(
+        f"""<div style="background: #F4F6F8; border-left: 4px solid {ACCENT};
+            padding: 1.2rem 1.5rem; white-space: pre-wrap; font-size: 1rem;
+            line-height: 1.55; color: {TEXT};">{html.escape(text.strip())}</div>""",
+        unsafe_allow_html=True,
+    )
+
+
+
+
+def _taxi_picture() -> str:
+    """The cab, drawn as an SVG and packed into an image (st.html removes bare SVG)."""
+    svg = f"""<svg width="150" height="62" viewBox="0 0 150 62" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="40" width="30" height="3" rx="1.5" fill="#CBD2D9"/>
+        <rect x="-10" y="48" width="22" height="3" rx="1.5" fill="#CBD2D9"/>
+        <rect x="62" y="6" width="26" height="9" rx="2" fill="{TEXT}"/>
+        <text x="75" y="13.5" font-size="7" font-weight="700" fill="{TAXI_YELLOW}"
+              text-anchor="middle" font-family="sans-serif">TAXI</text>
+        <path d="M44 28 L56 15 H98 L114 28 Z" fill="{TAXI_YELLOW}"/>
+        <path d="M60 18 H75 V27 H50 Z M79 18 H96 L107 27 H79 Z" fill="#DCEBFA"/>
+        <rect x="26" y="27" width="110" height="20" rx="6" fill="{TAXI_YELLOW}"/>
+        <rect x="30" y="35" width="102" height="4" fill="{TEXT}" opacity="0.85"/>
+        <rect x="132" y="30" width="5" height="5" rx="1" fill="#FFF3C4"/>
+        <circle cx="52" cy="49" r="8" fill="{TEXT}"/><circle cx="52" cy="49" r="3" fill="#B4BAC1"/>
+        <circle cx="112" cy="49" r="8" fill="{TEXT}"/><circle cx="112" cy="49" r="3" fill="#B4BAC1"/>
+      </svg>"""
+    return base64.b64encode(svg.encode("utf-8")).decode("ascii")
+
+
+def taxi_drive_by(run: int) -> None:
+    """A yellow cab drives across the top of the page, once, then is gone.
+
+    run: a number that changes on every screen change, so the page redraws
+    the cab and its drive plays again. It is decoration only: it carries no
+    data, never covers a click, and stays still for viewers who ask their
+    computer for less motion.
+    """
+    # The motion goes in its own style block (a block with only styles is kept
+    # as written); the cab carries its placement on itself, so a cleaned-up
+    # copy of the page still draws it.
+    st.html("""<style>
+    @keyframes taxi-drive {
+        0%   { transform: translateX(-180px); opacity: 1; }
+        85%  { opacity: 1; }
+        100% { transform: translateX(calc(100vw + 40px)); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .taxi-drive-by { display: none !important; } }
+    </style>""")
+    st.html(f"""
+    <div class="taxi-drive-by" id="taxi-{run}" aria-hidden="true"
+         style="position: fixed; top: 4rem; left: 0; z-index: 999990; pointer-events: none;
+                transform: translateX(-180px); animation: taxi-drive 1.4s ease-in-out forwards;">
+      <img src="data:image/svg+xml;base64,{_taxi_picture()}" width="150" height="62" alt="">
+    </div>""")
+
+
+def finding_card(title: str, sections: list[tuple[str, list[str]]], tone: str = "accent") -> None:
+    """One card of findings: a title, then short labeled lists of items.
+
+    sections: (label, items) pairs, each item a line already written the
+    house way ("West Concourse  +34.5%"). tone: "accent" (held up), "loss"
+    (lost), or "neutral" (below the company figure); it colors the card's
+    edge only, and the title says what the card means.
+    """
+    edge = {"accent": ACCENT, "loss": NEGATIVE, "neutral": NEUTRAL}[tone]
+    body = "".join(
+        f'<div style="font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase;'
+        f' color: #5F6B76; margin-top: 0.9rem;">{html.escape(label)}</div>'
+        + "".join(f'<div style="font-size: 1rem; line-height: 1.35; margin-top: 0.3rem; overflow-wrap: anywhere;">{html.escape(item)}</div>'
+                  for item in items)
+        for label, items in sections
+    )
+    st.markdown(
+        f"""<div style="border-top: 6px solid {edge}; background: #F4F6F8; padding: 1rem 1.2rem 1.2rem;
+            min-height: 100%; color: {TEXT};">
+            <div style="font-size: 1.2rem; font-weight: 700; line-height: 1.3;">{html.escape(title)}</div>{body}</div>""",
+        unsafe_allow_html=True,
+    )
+
+
+def scroll_to_top(run: int) -> None:
+    """Take the viewer to the top of the page, once, when they change screen.
+
+    Streamlit keeps the scroll position between screens; this short script
+    puts it back to the top. run: changes on every screen change, so the
+    script runs again each time.
+    """
+    # The script is fixed text (only `run`, a whole number, goes in), never
+    # anything a viewer typed, so it is safe to let it run.
+    st.html(f"""<script data-run="{int(run)}">
+    (function () {{
+        const places = [document.querySelector('[data-testid="stMain"]'),
+                        document.querySelector('[data-testid="stAppViewContainer"]'),
+                        document.scrollingElement];
+        for (const place of places) {{ if (place) place.scrollTo({{ top: 0, behavior: "instant" }}); }}
+        window.scrollTo(0, 0);
+    }})();
+    </script>""", unsafe_allow_javascript=True)

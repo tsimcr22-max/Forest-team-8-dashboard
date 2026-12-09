@@ -74,8 +74,10 @@ def show_summary(peak: pd.Series, busiest: pd.Series, quietest: pd.Series,
          "kind": "rate", "unit": "trips/day",
          "delta": busiest["trips_per_day"] - quietest["trips_per_day"],
          "versus": f"vs {quietest['weekday']} {charts.fmt(quietest['trips_per_day'], 'rate')}"},
-        {"label": "Not worth the effort", "value": len(flagged), "kind": "count",
-         "unit": "hour" if len(flagged) == 1 else "hours"},
+        {"label": "Hours earning 15%+ below company revenue/mile",
+         # A no-break space keeps each hour ("6 a.m.") on one line.
+         "value": hour_list(flagged).replace(" a.m.", "\u00a0a.m.").replace(" p.m.", "\u00a0p.m.")
+         if len(flagged) else "None", "kind": "text"},
         {"label": "Company revenue/mile", "value": company, "kind": "money"},
     ])
 
