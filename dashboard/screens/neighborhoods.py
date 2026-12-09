@@ -136,11 +136,8 @@ def show_held_up(held_up: pd.DataFrame, place: str) -> None:
         "Neighborhood": held_up["neighborhood"],
         "Revenue change": held_up["change_pct"] / 100,
     })
-    best = bars.iloc[0]
-    plus = "+" if best["Revenue change"] > 0 else ""
     charts.headline(
-        f"{best['Neighborhood']} held up best: revenue "
-        f"{plus}{charts.fmt(best['Revenue change'], 'percent')}",
+        held_up_headline(held_up, place),
         f"The {len(bars)} pickup neighborhoods{place} with the best revenue change, "
         "January–September 2026 against 2023, among those with at least 1,000 trips in "
         f"January–September 2023. {MYLE_LABEL}")
@@ -157,7 +154,22 @@ def held_up_headline(held_up: pd.DataFrame, place: str = "") -> str:
     with its change. When none grew, it says none of the list grew{place} and
     names the one that fell least with its change.
     """
-    raise NotImplementedError("Issue #54")
+    change = held_up["change_pct"] / 100
+    names = list(held_up["neighborhood"])
+    grew = int((change > 0).sum())
+
+    def signed(value: float) -> str:
+        return ("+" if value > 0 else "") + charts.fmt(value, "percent")
+
+    listed = f"{len(names)} neighborhoods{place}"
+    if grew == 0:
+        return f"None of the {listed} grew revenue; {names[0]} fell least: {signed(change.iloc[0])}"
+    only = "only " if grew == 1 else ""
+    text = (f"{names[0]} held up best: revenue {signed(change.iloc[0])}; "
+            f"{only}{grew} of {listed} grew revenue")
+    if grew < len(names):
+        text += f", and the next best, {names[grew]}, changed {signed(change.iloc[grew])}"
+    return text
 
 
 def show_too_few_trips(place: str) -> None:
