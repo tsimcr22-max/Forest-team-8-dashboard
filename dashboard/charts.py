@@ -510,3 +510,152 @@ def scroll_to_top(run: int) -> None:
         window.scrollTo(0, 0);
     }})();
     </script>""", unsafe_allow_javascript=True)
+
+
+# ---------------------------------------------------------------------------
+# Borough map (Make it yours, #25), drawn after the nyc-map.html prototype:
+# no street map, gray boroughs, the chosen one in the accent, others faded.
+# ---------------------------------------------------------------------------
+
+# The five boroughs merged from the TLC taxi zones by tools/make_taxi_zones.py.
+BOROUGHS_PATH = Path(__file__).resolve().parent / "taxi_boroughs.geojson"
+LAND = "#E3E6EA"   # every borough's fill until one is chosen
+MUTED = "#6B7480"  # small gray words
+RULE = "#E3E6EA"   # thin lines and empty bar tracks
+ALL_NYC = "All NYC"
+# Pill order, as the prototype lists them.
+BOROUGH_ORDER = ["Manhattan", "Queens", "Brooklyn", "Bronx", "Staten Island"]
+
+
+@st.cache_data
+def borough_outlines() -> dict:
+    """The five borough outlines, read once: properties borough, label_lon, label_lat."""
+    return json.loads(BOROUGHS_PATH.read_text())
+
+
+def _points(coords):
+    if isinstance(coords[0], (int, float)):
+        yield coords
+    else:
+        for c in coords:
+            yield from _points(c)
+
+
+def borough_bounds(borough: str | None, pad: float = 0.04) -> tuple[list, list]:
+    """Longitude and latitude ranges that fit the borough (or all five) plus padding."""
+    pts = [p for f in borough_outlines()["features"]
+           if borough is None or f["properties"]["borough"] == borough
+           for p in _points(f["geometry"]["coordinates"])]
+    lons, lats = [p[0] for p in pts], [p[1] for p in pts]
+    dlon, dlat = max(lons) - min(lons), max(lats) - min(lats)
+    return ([min(lons) - pad * dlon, max(lons) + pad * dlon],
+            [min(lats) - pad * dlat, max(lats) + pad * dlat])
+
+
+def borough_map(selected: str | None) -> go.Figure:
+    """The five boroughs on a blank ground, named at their centres; the chosen
+    one in the accent and zoomed to, the others faded."""
+    features = borough_outlines()["features"]
+    names = [f["properties"]["borough"] for f in features]
+    on = [name == selected for name in names]
+    fig = go.Figure(go.Choropleth(
+        geojson=borough_outlines(), locations=names, featureidkey="properties.borough",
+        z=[1 if o else 0 for o in on], zmin=0, zmax=1,
+        colorscale=[[0, LAND], [1, ACCENT]], showscale=False,
+        marker={"line": {"color": "white", "width": 1.5},
+                "opacity": [1 if selected is None or o else 0.45 for o in on]},
+        customdata=names,
+        hovertemplate="%{customdata}<extra></extra>",
+    ))
+    shown = [i for i, o in enumerate(on) if selected is None or o]
+    fig.add_trace(go.Scattergeo(
+        lon=[features[i]["properties"]["label_lon"] for i in shown],
+        lat=[features[i]["properties"]["label_lat"] for i in shown],
+        text=[names[i] for i in shown], mode="text", hoverinfo="skip",
+        textfont={"size": 22 if selected else 15, "family": "Clash Grotesk, sans-serif",
+                  "weight": 700, "shadow": "auto",
+                  "color": ["white" if on[i] else TEXT for i in shown]},
+    ))
+    lon_range, lat_range = borough_bounds(selected)
+    fig.update_geos(visible=False, projection_type="mercator", bgcolor="rgba(0,0,0,0)",
+                    lonaxis_range=lon_range, lataxis_range=lat_range)
+    fig.update_layout(height=560, margin={"l": 0, "r": 0, "t": 0, "b": 0},
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      showlegend=False, dragmode=False, font={"color": TEXT})
+    return fig
+
+
+def panel_tiles(tiles: list[tuple[str, str, str]]) -> None:
+    """Four number tiles in a 2 x 2 grid, each with a small gray note under it.
+
+    tiles: (label, value already written the house way, note).
+    """
+    cells = "".join(
+        f'<div class="sf-kpi"><span>{html.escape(label)}</span>'
+        f'<strong>{html.escape(value)}</strong><em>{html.escape(note)}</em></div>'
+        for label, value, note in tiles)
+    st.html(f"""<style>
+    .sf-kpis {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;
+               background: {RULE}; border: 1px solid {RULE}; margin: 4px 0 18px; }}
+    .sf-kpi {{ background: #FFFFFF; padding: 12px 14px; }}
+    .sf-kpi span {{ display: block; font-size: 13px; color: {MUTED}; }}
+    .sf-kpi strong {{ display: block; font-size: 30px; font-weight: 700; line-height: 1.15;
+                     letter-spacing: -0.02em; color: {TEXT}; white-space: nowrap; }}
+    .sf-kpi em {{ font-style: normal; font-size: 13px; color: {MUTED}; }}
+    </style><div class="sf-kpis">{cells}</div>""")
+
+
+def hour_bars(df: pd.DataFrame, value: str = "trips_per_day") -> go.Figure:
+    """24 thin bars, one per pickup hour; the busiest hour in the accent, the rest gray."""
+    peak = int(df.loc[df[value].idxmax(), "hour"])
+    fig = go.Figure(go.Bar(
+        x=df["hour"], y=df[value],
+        marker_color=[ACCENT if int(h) == peak else NEUTRAL for h in df["hour"]],
+        customdata=[f"{int(h) % 12 or 12} {'a.m.' if int(h) < 12 else 'p.m.'}" for h in df["hour"]],
+        hovertemplate="%{customdata}: %{y:,.1f} trips a day<extra></extra>",
+    ))
+    fig.update_xaxes(tickvals=[0, 6, 12, 18, 23],
+                     ticktext=["12 a.m.", "6 a.m.", "12 p.m.", "6 p.m.", "11 p.m."],
+                     range=[-0.6, 23.6], ticklabeloverflow="allow", showgrid=False,
+                     showline=True, linecolor=TEXT, tickfont={"color": MUTED})
+    fig.update_yaxes(visible=False)
+    fig.update_layout(bargap=0.12, height=170, margin={"l": 18, "r": 18, "t": 4, "b": 0},
+                      plot_bgcolor="white", paper_bgcolor="white", showlegend=False,
+                      font={"color": TEXT, "size": 13})
+    return fig
+
+
+def zone_list(df: pd.DataFrame, name: str = "zone_name", value: str = "trips") -> None:
+    """Up to five pickup zones, busiest first, each with its trips and a thin bar."""
+    top = df.head(5)
+    largest = float(top[value].max())
+    rows = "".join(
+        f'<li><span>{html.escape(str(row[name]))}</span><b>{fmt(row[value], "count")}</b>'
+        f'<span class="sf-bar"><i style="width:{float(row[value]) / largest * 100:.1f}%">'
+        f'</i></span></li>'
+        for _, row in top.iterrows())
+    st.html(f"""<style>
+    .sf-zones {{ list-style: none; margin: 0 !important; padding: 0 !important; }}
+    .sf-zones li {{ margin: 0 !important; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px;
+                   padding: 6px 0; border-bottom: 1px solid {RULE}; font-size: 15px;
+                   color: {TEXT}; }}
+    .sf-zones b {{ font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+    .sf-bar {{ grid-column: 1 / -1; height: 6px; background: {RULE}; }}
+    .sf-bar i {{ display: block; height: 100%; background: {ACCENT}; }}
+    </style><ul class="sf-zones">{rows}</ul>""")
+
+
+def ink_rule() -> None:
+    """The prototype's 2-pixel dark line across the top of the map and of the panel."""
+    st.html(f'<div style="border-top: 2px solid {TEXT}; margin: 0 0 2px;"></div>')
+
+
+def pills_style(key: str) -> None:
+    """Round pills; the chosen one filled in the accent with white words."""
+    st.html(f"""<style>
+    .st-key-{key} button {{ border-radius: 999px; min-height: 36px; padding: 6px 14px; }}
+    .st-key-{key} button[aria-checked="true"] {{
+        background: {ACCENT} !important; border-color: {ACCENT} !important;
+        color: #FFFFFF !important; }}
+    .st-key-{key} button[aria-checked="true"] p {{ color: #FFFFFF !important; }}
+    </style>""")

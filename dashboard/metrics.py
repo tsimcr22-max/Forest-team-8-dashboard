@@ -499,12 +499,13 @@ CALENDAR_DAYS_2026 = (
 WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
-def trips_per_day_by_hour(engine: sqlalchemy.Engine) -> pd.DataFrame:
+def trips_per_day_by_hour(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
     """Q6: average counted trips a day for each pickup hour, January–September
     2026: trips in the hour ÷ 273 calendar days.
 
     Columns: hour (0–23), trips_per_day. 24 rows, hour 0 first; an hour with
     no trips shows 0. With no data, an empty table with the same columns.
+    Pass `borough` to count only pickups in that borough (Borough map, #25).
     """
     cols = ["hour", "trips_per_day"]
     df = read_sql(engine, f"""
@@ -513,7 +514,7 @@ def trips_per_day_by_hour(engine: sqlalchemy.Engine) -> pd.DataFrame:
         ), trips AS (
             SELECT EXTRACT(HOUR FROM pickup_at)::int AS hour, count(*) AS trips
             FROM trip
-            WHERE {COUNTED_TRIP} AND {IN_2026}
+            WHERE {COUNTED_TRIP} AND {IN_2026} AND {IN_BOROUGH}
             GROUP BY 1
         )
         SELECT h AS hour, COALESCE(t.trips, 0) AS trips,
@@ -522,10 +523,79 @@ def trips_per_day_by_hour(engine: sqlalchemy.Engine) -> pd.DataFrame:
         CROSS JOIN days
         LEFT JOIN trips AS t ON t.hour = h
         ORDER BY h
-    """)
+    """, {"borough": borough})
     if df.empty or df["trips"].sum() == 0:
         return pd.DataFrame(columns=cols)
     df["hour"] = df["hour"].astype(int)
+    return df[cols].reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Borough map (Make it yours, #25): a borough's zones, headline numbers and hours
+# ---------------------------------------------------------------------------
+
+# Pickups in the borough passed as :borough, or every record when it is empty.
+IN_BOROUGH = """(CAST(:borough AS text) IS NULL
+    OR pickup_zone_id IN (SELECT zone_id FROM zone WHERE borough = :borough))"""
+
+# Zones that have a place on the map: the five boroughs (not Newark airport).
+MAPPED_ZONE = "z.borough NOT IN ('N/A', 'Unknown', 'EWR')"
+
+
+def borough_map_zone_trips(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
+    """Counted trips by pickup zone, January–September 2026, for the map.
+
+    Columns: zone_id, zone_name, borough, trips. One row per zone with a
+    trip, busiest first. Pass `borough` for one borough's zones.
+    """
+    cols = ["zone_id", "zone_name", "borough", "trips"]
+    df = read_sql(engine, f"""
+        SELECT z.zone_id, z.zone_name, z.borough, count(*) AS trips
+        FROM trip t
+        JOIN zone z ON z.zone_id = t.pickup_zone_id
+        WHERE t.{COUNTED_TRIP} AND t.{IN_2026} AND {MAPPED_ZONE}
+          AND (CAST(:borough AS text) IS NULL OR z.borough = :borough)
+        GROUP BY z.zone_id, z.zone_name, z.borough
+        ORDER BY trips DESC, z.zone_id
+    """, {"borough": borough})
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    df["zone_id"] = df["zone_id"].astype(int)
+    return df[cols]
+
+
+def borough_map_summary(engine: sqlalchemy.Engine, borough: str | None = None) -> pd.DataFrame:
+    """The Borough map's headline numbers, January–September 2023 and 2026.
+
+    Columns: year, trips (counted trips), revenue_per_trip (revenue over all
+    records ÷ counted trips, with the Myle estimate), miles_per_trip
+    (distance records), tip_rate (tips ÷ fares on credit-card trips with a
+    fare). Two rows, 2023 first. Pass `borough` for pickups in one borough;
+    without it, every record (the whole company).
+    """
+    cols = ["year", "trips", "revenue_per_trip", "miles_per_trip", "tip_rate"]
+    df = read_sql(engine, f"""
+        SELECT EXTRACT(YEAR FROM pickup_at)::int AS year,
+               count(*) FILTER (WHERE {COUNTED_TRIP}) AS trips,
+               SUM({REVENUE}) AS revenue,
+               SUM(distance_miles) FILTER (WHERE {DISTANCE_RECORD}) AS miles,
+               count(*) FILTER (WHERE {DISTANCE_RECORD}) AS mile_trips,
+               SUM(tip_amount) FILTER (WHERE {COUNTED_TRIP} AND payment_type_id = 1
+                                       AND fare_amount > 0) AS tips,
+               SUM(fare_amount) FILTER (WHERE {COUNTED_TRIP} AND payment_type_id = 1
+                                        AND fare_amount > 0) AS fares
+        FROM trip
+        WHERE (({IN_2023}) OR ({IN_2026})) AND {IN_BOROUGH}
+        GROUP BY 1
+        ORDER BY 1
+    """, {"borough": borough})
+    if df.empty:
+        return pd.DataFrame(columns=cols)
+    for column in ("revenue", "miles", "tips", "fares"):
+        df[column] = df[column].astype(float)
+    df["revenue_per_trip"] = df["revenue"] / df["trips"].where(df["trips"] > 0)
+    df["miles_per_trip"] = df["miles"] / df["mile_trips"].where(df["mile_trips"] > 0)
+    df["tip_rate"] = df["tips"] / df["fares"].where(df["fares"] > 0)
     return df[cols].reset_index(drop=True)
 
 

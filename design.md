@@ -183,6 +183,37 @@ Approved by Karis Avant (Spec Lead), 2026-12-02.
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
+### Screen 5: Borough map (Make it yours, #25)
+
+Drawn after the team's `nyc-map.html` design prototype: map 3/5 left,
+metrics 2/5 right, one accent (house blue, not the prototype's teal), every
+other mark gray. No street map: the five boroughs, merged from the TLC taxi
+zones, on a blank ground.
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ Borough map                                                          │
+│ Queens: 23.6% of the city's trips, 90,095 in January–September 2026, │
+│ down 42.5% since 2023.                                               │
+│ ════════════════════════════════════  ══════════════════════════════ │
+│ All NYC › Queens                       [Trips      ] [Average fare ] │
+│  [boroughs gray, white borders;        [Avg distance] [Tip rate     ] │
+│   the chosen one in the accent and      notes: "vs NYC average"      │
+│   zoomed to; others faded; names        (All NYC: what each counts)  │
+│   at each borough's centre]            Trips by hour of day · peak   │
+│  charts.borough_map                     [24 gray bars, peak in       │
+│                                          accent] charts.hour_bars    │
+│ (All NYC)(Manhattan)(Queens)(Brooklyn) Top pickup zones              │
+│ (Bronx)(Staten Island)  st.pills        5 rows, thin accent bars     │
+│                                          charts.zone_list            │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+A click on a borough picks it; a click on the picked one, or All NYC,
+returns to the city. "Average fare" is fare and extras per counted trip,
+with the Myle estimate; "NYC average" is the whole company. Outlines:
+`tools/make_taxi_zones.py` writes `dashboard/taxi_boroughs.geojson`.
+
 ### At a glance (last screen)
 
 Findings, not a recommendation. Every figure is one another screen's metric
@@ -292,6 +323,8 @@ the chart with the team before building it, and add a row here.
 - Night navy (#14213D) and taxi yellow (#F7B500) are the brand. They frame the
   page; yellow never carries data and is never text on white.
 - A category keeps the same color on every chart.
+- A map draws every area in one light gray with thin white borders; only the
+  chosen area takes the accent, and the others fade. No street map beneath.
 - Color never carries a meaning alone: the headline or a label says it too.
 - Nothing decorative on a chart: no 3-D, no background images, gridlines only where
   reading a value needs them.
