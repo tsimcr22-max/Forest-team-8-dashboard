@@ -162,11 +162,12 @@ def held_up_headline(held_up: pd.DataFrame, place: str = "") -> str:
         return ("+" if value > 0 else "") + charts.fmt(value, "percent")
 
     listed = f"{len(names)} neighborhoods{place}"
+    best = signed(change.iloc[0])
     if grew == 0:
-        return f"None of the {listed} grew revenue; {names[0]} fell least: {signed(change.iloc[0])}"
+        return f"None of the {listed} grew revenue; {names[0]} fell least: {best}"
     only = "only " if grew == 1 else ""
-    text = (f"{names[0]} held up best: revenue {signed(change.iloc[0])}; "
-            f"{only}{grew} of {listed} grew revenue")
+    text = f"{names[0]} held up best: revenue {best}; {only}{grew} of {listed} grew revenue"
+    # The list is best first, so the growers lead it and the next best sits right after them.
     if grew < len(names):
         text += f", and the next best, {names[grew]}, changed {signed(change.iloc[grew])}"
     return text
